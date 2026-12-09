@@ -1,0 +1,122 @@
+########################################
+# Lab 2: 監視対象の PaaS を増やす
+#
+# このファイルは拡張子が `.tf.disabled` なので Terraform からは無視される。
+# Lab 2 に進むときに下のコマンドで有効化する:
+#
+#   mv lab2-paas.tf.disabled lab2-paas.tf
+#   terraform apply
+#
+# (Terraform は `*.tf` だけを読み込む、という性質を使った学習用のトリックです。
+#  実務では変数によるフラグ切り替えやモジュール分割を使ってください)
+#
+# ---- 課金について ----
+# Storage Account (Standard_LRS / 空)   : 容量・トランザクション課金。空なら月数円未満
+# App Service Plan (F1 = Free)          : Azure 側は無料。
+#                                         さらに Datadog は Free/Shared/Dynamic ティアの
+#                                         App Service Plan をホストとして課金カウントしない
+# Linux Web App (F1 プラン上)            : プランに含まれるので追加課金なし
+########################################
+
+########################################
+# Storage Account
+#   Datadog 側の名前空間:
+#     azure.storage_storageaccounts.*
+#     azure.storage_storageaccounts_blobservices.*
+#     azure.storage_storageaccounts_fileservices.*
+#     azure.storage_storageaccounts_queueservices.*
+#     azure.storage_storageaccounts_tableservices.*
+########################################
+
+resource "azurerm_storage_account" "study" {
+  name                = "st${var.prefix}${random_string.suffix.result}"
+  resource_group_name = azurerm_resource_group.study.name
+  location            = azurerm_resource_group.study.location
+
+  account_kind             = "StorageV2"
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+
+  # 学習用でも最低限の安全設定は入れておく
+  https_traffic_only_enabled      = true
+  min_tls_version                 = "TLS1_2"
+  allow_nested_items_to_be_public = false
+
+  tags = var.tags
+}
+
+########################################
+# App Service Plan (F1 = Free ティア)
+#   Datadog 側の名前空間: azure.web_serverfarms.*
+#     例) azure.web_serverfarms.cpu_percentage
+#         azure.web_serverfarms.memory_percentage
+#         azure.web_serverfarms.http_queue_length
+########################################
+
+resource "azurerm_service_plan" "study" {
+  name                = "asp-${var.prefix}-free"
+  resource_group_name = azurerm_resource_group.study.name
+  location            = azurerm_resource_group.study.location
+
+  os_type  = "Linux"
+  sku_name = "F1" # Free ティア。常時稼働 (always_on) は使えない
+
+  # Lab 3 で app_service_plan_filters を試すためのタグ。
+  # Datadog 側で "datadog:true" のプランだけを収集対象にする、という絞り込みができる
+  tags = merge(
+    var.tags,
+    var.enable_webapp_traffic_tag ? { datadog = "true" } : {}
+  )
+}
+
+########################################
+# Linux Web App
+#   Datadog 側の名前空間: azure.app_services.*
+#     例) azure.app_services.requests
+#         azure.app_services.http2xx
+#         azure.app_services.average_response_time
+#         azure.app_services.memory_working_set
+#
+# アプリコードはデプロイしない。Azure の既定のランディングページが返るので、
+# URL に curl するだけで HTTP 系メトリクスが動く。
+########################################
+
+resource "azurerm_linux_web_app" "study" {
+  name                = "app-${var.prefix}-${random_string.suffix.result}"
+  resource_group_name = azurerm_resource_group.study.name
+  location            = azurerm_service_plan.study.location
+  service_plan_id     = azurerm_service_plan.study.id
+
+  https_only = true
+
+  site_config {
+    # F1 (Free) ティアでは always_on を有効にできない
+    always_on = false
+  }
+
+  tags = var.tags
+}
+
+########################################
+# Lab 2 の出力
+########################################
+
+output "storage_account_name" {
+  description = "Lab 2 で作った Storage Account 名"
+  value       = azurerm_storage_account.study.name
+}
+
+output "app_service_plan_name" {
+  description = "Lab 2 で作った App Service Plan 名 (Free ティア)"
+  value       = azurerm_service_plan.study.name
+}
+
+output "web_app_name" {
+  description = "Lab 2 で作った Web App 名"
+  value       = azurerm_linux_web_app.study.name
+}
+
+output "web_app_url" {
+  description = "Web App の URL。curl でアクセスすると azure.app_services.* が動く"
+  value       = "https://${azurerm_linux_web_app.study.default_hostname}"
+}

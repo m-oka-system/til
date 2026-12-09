@@ -18,6 +18,14 @@ dist/
 build/
 .eggs/
 
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.tfstate.lock.info
+
 # バージョン管理
 *.orig
 

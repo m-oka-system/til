@@ -1,0 +1,38 @@
+# このファイルを 00-env.sh にコピーして値を埋め、各スクリプトの実行前に読み込みます。
+#
+#   cp scripts/00-env.sh.example scripts/00-env.sh
+#   source scripts/00-env.sh
+#
+# 00-env.sh は .gitignore 済みです。
+
+# ---- Datadog サイト ----
+# あなたの Datadog の URL に合わせて選ぶ (ブラウザのアドレスバーを見るのが確実)
+#   app.datadoghq.com      -> datadoghq.com
+#   us3.datadoghq.com      -> us3.datadoghq.com
+#   us5.datadoghq.com      -> us5.datadoghq.com
+#   app.datadoghq.eu       -> datadoghq.eu
+#   ap1.datadoghq.com      -> ap1.datadoghq.com
+#   ap2.datadoghq.com      -> ap2.datadoghq.com
+export DD_SITE="datadoghq.com"
+
+# ---- API キー ----
+# Organization Settings → API Keys で発行 (読み書き両方の操作に必要)
+export DD_API_KEY="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# ---- アプリケーションキー ----
+# Organization Settings → Application Keys で発行
+# インテグレーション設定の変更には azure_configurations_manage 権限が必要
+export DD_APP_KEY="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# ---- モニターの通知先 (任意 / Lab 4) ----
+# dd-create-monitor.sh が作るモニターの通知先。
+# Datadog の @ メンション記法で書く。複数指定するなら空白区切り。
+#
+#   "@your-name@example.com"        メールで受け取る
+#   "@slack-alerts"                 Slack インテグレーション設定済みの場合
+#   "@your-name@example.com @slack-alerts"
+#
+# 空のままなら通知は送られず、Datadog の Monitors 画面でのみ状態を確認する。
+# 学習中は空でも構わないが、アラートが届くところまで体験するなら
+# 自分のメールアドレスを入れるのが手軽。
+export DD_NOTIFY=""
