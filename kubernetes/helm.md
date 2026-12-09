@@ -2,17 +2,17 @@
 
 ### Helm 固有の用語集
 
-| 用語           | 説明                                                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Chart**      | Kubernetes アプリケーションをパッケージ化したもの。アプリケーションのデプロイに必要なすべてのリソース定義（Deployment、Service など）を含むテンプレートとデフォルト設定値で構成される |
-| **Release**    | Chart をインストールした結果として作成されるインスタンス。同じ Chart から複数の Release を作成でき、それぞれに固有の名前が付けられる                                                  |
-| **Repository** | Chart を保存・共有するための場所。HTTP サーバーや OCI レジストリなどでホストされる。Helm はリポジトリから Chart をダウンロードして使用する                                            |
-| **Values**     | Chart のテンプレートに渡す設定値。デフォルト値は `values.yaml` に定義され、`--set` オプションや `-f` オプションで上書きできる                                                         |
-| **Template**   | Chart 内の Kubernetes マニフェストファイル。Go テンプレート構文を使用して、Values の値に基づいて動的にリソース定義を生成する                                                          |
-| **Manifest**   | Template が Values と結合されて生成された、実際の Kubernetes リソース定義（YAML 形式）。`helm install` 実行時に Kubernetes クラスターに適用される                                     |
-| **Hook**       | Release のライフサイクルの特定の時点（インストール前、アップグレード後など）で実行される Job や Pod。データベースのマイグレーションなどに使用される                                   |
-| **Dependency** | Chart が他の Chart に依存している場合の関係。`Chart.yaml` の `dependencies` セクションで定義され、`helm dependency update` でダウンロードされる                                       |
-| **Revision**   | Release の各バージョンに付けられる番号。`helm upgrade` を実行するたびに新しい Revision が作成され、`helm rollback` で以前の Revision に戻せる                                         |
+| 用語 | 説明 |
+| --- | --- |
+| **Chart** | Kubernetes アプリケーションをパッケージ化したもの。アプリケーションのデプロイに必要なすべてのリソース定義（Deployment、Service など）を含むテンプレートとデフォルト設定値で構成される |
+| **Release** | Chart をインストールした結果として作成されるインスタンス。同じ Chart から複数の Release を作成でき、それぞれに固有の名前が付けられる |
+| **Repository** | Chart を保存・共有するための場所。HTTP サーバーや OCI レジストリなどでホストされる。Helm はリポジトリから Chart をダウンロードして使用する |
+| **Values** | Chart のテンプレートに渡す設定値。デフォルト値は `values.yaml` に定義され、`--set` オプションや `-f` オプションで上書きできる |
+| **Template** | Chart 内の Kubernetes マニフェストファイル。Go テンプレート構文を使用して、Values の値に基づいて動的にリソース定義を生成する |
+| **Manifest** | Template が Values と結合されて生成された、実際の Kubernetes リソース定義（YAML 形式）。`helm install` 実行時に Kubernetes クラスターに適用される |
+| **Hook** | Release のライフサイクルの特定の時点（インストール前、アップグレード後など）で実行される Job や Pod。データベースのマイグレーションなどに使用される |
+| **Dependency** | Chart が他の Chart に依存している場合の関係。`Chart.yaml` の `dependencies` セクションで定義され、`helm dependency update` でダウンロードされる |
+| **Revision** | Release の各バージョンに付けられる番号。`helm upgrade` を実行するたびに新しい Revision が作成され、`helm rollback` で以前の Revision に戻せる |
 
 ### 基本構文
 
@@ -130,9 +130,9 @@ helm dependency build <chart_path>                    # 依存関係をビルド
 
 ## Helm と Kustomize の比較
 
-| 比較軸       | Helm                                     | Kustomize                                         |
-| :----------- | :--------------------------------------- | :------------------------------------------------ |
-| **管理方式** | テンプレート+values.yamlで値を差し込む   | YAMLをベースにして差分をパッチ適用              |
-| **主な用途** | OSSチャートのインストール                | 内製マニフェストの差分管理                        |
-| **環境切替** | `-f dev.yaml` で切替                     | `overlays/dev` などでディレクトリ単位で切替       |
-| **拡張性**   | ループや条件分岐など、柔軟なテンプレートが可能 | YAMLをそのまま記述するため可読性とシンプルさに強み |
+| 比較軸 | Helm | Kustomize |
+| :--- | :--- | :--- |
+| **管理方式** | テンプレート+values.yaml で値を差し込む | YAML をベースにして差分をパッチ適用 |
+| **主な用途** | OSS チャートのインストール | 内製マニフェストの差分管理 |
+| **環境切替** | `-f dev.yaml` で切替 | `overlays/dev` などでディレクトリ単位で切替 |
+| **拡張性** | ループや条件分岐など、柔軟なテンプレートが可能 | YAML をそのまま記述するため可読性とシンプルさに強み |

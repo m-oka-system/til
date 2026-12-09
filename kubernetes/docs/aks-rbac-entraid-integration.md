@@ -2,17 +2,6 @@
 
 AKS のアクセス制御には「Kubernetes RBAC のみ」と「Azure RBAC 統合」の 2 つの方式がある。本ドキュメントでは両者の仕組み・違い・使い分けを整理し、実装手順とベストプラクティスをまとめる。
 
-## 目次
-
-1. [Kubernetes RBAC の基礎](#1-kubernetes-rbac-の基礎)
-2. [AKS における 2 層のアクセス制御](#2-aks-における-2-層のアクセス制御)
-3. [Azure RBAC for Kubernetes 認可の統合](#3-azure-rbac-for-kubernetes-認可の統合)
-4. [従来の Kubernetes RBAC との比較](#4-従来の-kubernetes-rbac-との比較)
-5. [実装ガイド](#5-実装ガイド)
-6. [ベストプラクティス](#6-ベストプラクティス)
-7. [まとめ](#7-まとめ)
-8. [参考資料](#8-参考資料)
-
 ---
 
 ## 1. Kubernetes RBAC の基礎
@@ -105,23 +94,23 @@ Kubernetes RBAC は **許可的（additive）モデル** を採用している�
 
 #### Subject（主体）の種類
 
-| Subject            | 説明                                                                   |
-| ------------------ | ---------------------------------------------------------------------- |
-| **User**           | クラスター外部で管理される人間またはプロセスのアカウント               |
-| **Group**          | ユーザーの集合。認証プロキシなど外部の仕組みから提供される             |
+| Subject | 説明 |
+| --- | --- |
+| **User** | クラスター外部で管理される人間またはプロセスのアカウント |
+| **Group** | ユーザーの集合。認証プロキシなど外部の仕組みから提供される |
 | **ServiceAccount** | Kubernetes API で管理。Pod 内プロセスが API サーバーと通信する際に使用 |
 
 #### Verb（操作）の種類
 
-| Verb               | 説明                         |
-| ------------------ | ---------------------------- |
-| `get`              | 単一リソースの取得           |
-| `list`             | 複数リソースの一覧表示       |
-| `watch`            | リソース変更の監視           |
-| `create`           | 新規リソースの作成           |
-| `update`           | 既存リソースの更新           |
-| `patch`            | リソースの部分更新           |
-| `delete`           | リソースの削除               |
+| Verb | 説明 |
+| --- | --- |
+| `get` | 単一リソースの取得 |
+| `list` | 複数リソースの一覧表示 |
+| `watch` | リソース変更の監視 |
+| `create` | 新規リソースの作成 |
+| `update` | 既存リソースの更新 |
+| `patch` | リソースの部分更新 |
+| `delete` | リソースの削除 |
 | `deletecollection` | コレクション内全リソース削除 |
 
 ---
@@ -130,10 +119,10 @@ Kubernetes RBAC は **許可的（additive）モデル** を採用している�
 
 AKS のアクセス制御は **2 つの異なるレベル** で機能する [3]。
 
-| レベル | 制御対象                            | 仕組み                     |
-| ------ | ----------------------------------- | -------------------------- |
-| 1      | Azure リソース（クラスター自体）    | Azure RBAC                 |
-| 2      | Kubernetes API（Pod, Service など） | K8s RBAC / Azure RBAC 統合 |
+| レベル | 制御対象 | 仕組み |
+| --- | --- | --- |
+| 1 | Azure リソース（クラスター自体） | Azure RBAC |
+| 2 | Kubernetes API（Pod, Service など） | K8s RBAC / Azure RBAC 統合 |
 
 ```mermaid
 graph TD
@@ -218,13 +207,13 @@ sequenceDiagram
 
 ### 3.2 統合のメリット
 
-| メリット                   | 内容                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------- |
-| **一元的な ID 管理**       | Microsoft Entra ID を単一の ID ソースとして利用。オンプレミス AD との連携も可能          |
-| **統合されたアクセス制御** | Azure リソースと K8s リソースの権限を Azure Portal / CLI で一元管理                      |
+| メリット | 内容 |
+| --- | --- |
+| **一元的な ID 管理** | Microsoft Entra ID を単一の ID ソースとして利用。オンプレミス AD との連携も可能 |
+| **統合されたアクセス制御** | Azure リソースと K8s リソースの権限を Azure Portal / CLI で一元管理 |
 | **スケーラブルな割り当て** | 管理グループ・サブスクリプション・リソースグループなど広範なスコープでロール割り当て可能 |
-| **高度なセキュリティ**     | 条件付きアクセスや MFA を K8s クラスターにも適用可能                                     |
-| **監査の簡素化**           | 全認可決定が Azure アクティビティログに記録され、監査証跡の追跡が容易                    |
+| **高度なセキュリティ** | 条件付きアクセスや MFA を K8s クラスターにも適用可能 |
+| **監査の簡素化** | 全認可決定が Azure アクティビティログに記録され、監査証跡の追跡が容易 |
 
 ---
 
@@ -234,12 +223,12 @@ sequenceDiagram
 
 ### 4.1 管理の複雑さとツール
 
-| 比較項目       | 従来の Kubernetes RBAC                         | Azure RBAC 統合                                        |
-| -------------- | ---------------------------------------------- | ------------------------------------------------------ |
-| **管理単位**   | `Role`, `RoleBinding` の YAML ファイル         | Azure ロール定義・ロール割り当て                       |
-| **管理ツール** | `kubectl apply -f <file.yaml>`                 | Azure Portal / Azure CLI (`az role assignment create`) |
-| **一貫性**     | 各クラスター・Namespace で個別管理。維持が困難 | Azure Policy と組み合わせ、組織全体に一貫適用可能      |
-| **学習コスト** | K8s RBAC オブジェクトと `kubectl` の習熟が必要 | Azure IAM/RBAC の知識を流用可能                        |
+| 比較項目 | 従来の Kubernetes RBAC | Azure RBAC 統合 |
+| --- | --- | --- |
+| **管理単位** | `Role`, `RoleBinding` の YAML ファイル | Azure ロール定義・ロール割り当て |
+| **管理ツール** | `kubectl apply -f <file.yaml>` | Azure Portal / Azure CLI (`az role assignment create`) |
+| **一貫性** | 各クラスター・Namespace で個別管理。維持が困難 | Azure Policy と組み合わせ、組織全体に一貫適用可能 |
+| **学習コスト** | K8s RBAC オブジェクトと `kubectl` の習熟が必要 | Azure IAM/RBAC の知識を流用可能 |
 
 クラスターや Namespace の増加に伴い、YAML マニフェスト数が爆発的に増加する問題 [5] を Azure RBAC 統合は解消する。
 
@@ -287,10 +276,10 @@ sequenceDiagram
 
 ### 5.1 前提条件
 
-| 要件                 | バージョン / 条件                             |
-| -------------------- | --------------------------------------------- |
-| Azure CLI            | `2.24.0` 以降                                 |
-| kubectl              | `1.18.3` 以降                                 |
+| 要件 | バージョン / 条件 |
+| --- | --- |
+| Azure CLI | `2.24.0` 以降 |
+| kubectl | `1.18.3` 以降 |
 | Microsoft Entra 統合 | 対象 AKS クラスターで有効化済みであること [4] |
 
 ### 5.2 Azure RBAC for Kubernetes 認可の有効化
@@ -334,12 +323,12 @@ az role assignment create \
 
 AKS 用の組み込みロール:
 
-| ロール名                                    | 権限概要                       |
-| ------------------------------------------- | ------------------------------ |
-| Azure Kubernetes Service RBAC Reader        | 読み取り専用アクセス           |
-| Azure Kubernetes Service RBAC Writer        | 読み書きアクセス               |
-| Azure Kubernetes Service RBAC Admin         | 管理者アクセス（Namespace 内） |
-| Azure Kubernetes Service RBAC Cluster Admin | クラスター全体の管理者         |
+| ロール名 | 権限概要 |
+| --- | --- |
+| Azure Kubernetes Service RBAC Reader | 読み取り専用アクセス |
+| Azure Kubernetes Service RBAC Writer | 読み書きアクセス |
+| Azure Kubernetes Service RBAC Admin | 管理者アクセス（Namespace 内） |
+| Azure Kubernetes Service RBAC Cluster Admin | クラスター全体の管理者 |
 
 ### 5.4 kubectl での使用
 
@@ -354,13 +343,13 @@ az aks get-credentials --resource-group myResourceGroup --name myAKSCluster
 
 ## 6. ベストプラクティス
 
-| プラクティス             | 詳細                                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| **最小権限の原則**       | `Cluster Admin` の使用は慎重に。可能な限り `Reader` や `Writer` を使用する                         |
+| プラクティス | 詳細 |
+| --- | --- |
+| **最小権限の原則** | `Cluster Admin` の使用は慎重に。可能な限り `Reader` や `Writer` を使用する |
 | **Entra グループの活用** | 個人ではなく職務・役割ベースのセキュリティグループにロールを割り当て、メンバーシップ管理に集約する |
-| **Azure Policy の利用**  | 「Azure RBAC 統合を全 AKS クラスターに強制」「特定ロール割り当ての禁止」等のガードレールを設ける   |
-| **定期的な権限レビュー** | Microsoft Entra のアクセスレビュー機能で不要・過剰な権限を特定し削除する                           |
-| **監査ログの監視**       | Azure Monitor で認可アクティビティログを継続監視。予期しない権限昇格やアクセス拒否を検知する       |
+| **Azure Policy の利用** | 「Azure RBAC 統合を全 AKS クラスターに強制」「特定ロール割り当ての禁止」等のガードレールを設ける |
+| **定期的な権限レビュー** | Microsoft Entra のアクセスレビュー機能で不要・過剰な権限を特定し削除する |
+| **監査ログの監視** | Azure Monitor で認可アクティビティログを継続監視。予期しない権限昇格やアクセス拒否を検知する |
 
 ---
 
@@ -370,12 +359,12 @@ Kubernetes ネイティブの RBAC は強力だが、複数クラスターの大
 
 **Azure RBAC for Kubernetes 認可の統合** は、この課題に対するソリューション:
 
-| 価値                     | 内容                                                           |
-| ------------------------ | -------------------------------------------------------------- |
-| **管理の一元化**         | Azure と K8s のアクセス制御を Azure ツールセットで統一管理     |
-| **ID の統合**            | 全社 ID 管理と連携し、ライフサイクル管理を自動化               |
+| 価値 | 内容 |
+| --- | --- |
+| **管理の一元化** | Azure と K8s のアクセス制御を Azure ツールセットで統一管理 |
+| **ID の統合** | 全社 ID 管理と連携し、ライフサイクル管理を自動化 |
 | **スケーラビリティ向上** | サブスクリプション・管理グループの広範なスコープでポリシー適用 |
-| **セキュリティ強化**     | Entra の MFA・条件付きアクセス + Azure 統合監査ログを活用      |
+| **セキュリティ強化** | Entra の MFA・条件付きアクセス + Azure 統合監査ログを活用 |
 
 Microsoft Entra ID を認証基盤として利用しており、複数 AKS クラスターに一貫したガバナンスポリシーを適用したい組織にとって、Azure RBAC 統合は有力な選択肢となる。
 
@@ -383,10 +372,10 @@ Microsoft Entra ID を認証基盤として利用しており、複数 AKS ク�
 
 ## 8. 参考資料
 
-| #   | タイトル                                                                                                                            | ソース                   |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| 1   | [RBAC 認可を使用する](https://kubernetes.io/ja/docs/reference/access-authn-authz/rbac/)                                             | Kubernetes Documentation |
-| 2   | [Kubernetes RBAC とは？基本概念と使い方を解説](https://www.sysdig.com/jp/learn-cloud-native/kubernetes-rbac)                        | Sysdig                   |
-| 3   | [概念 - AKS におけるアクセスと ID](https://learn.microsoft.com/ja-jp/azure/aks/concepts-identity)                                   | Microsoft Learn          |
-| 4   | [Kubernetes 認可に Azure RBAC を使用する](https://learn.microsoft.com/ja-jp/azure/aks/manage-azure-rbac)                            | Microsoft Learn          |
-| 5   | [Is Kubernetes RBAC too painful?](https://www.reddit.com/r/kubernetes/comments/1j7jlbr/is_kubernetes_rbac_too_painful_how_are_you/) | Reddit r/kubernetes      |
+| # | タイトル | ソース |
+| --- | --- | --- |
+| 1 | [RBAC 認可を使用する](https://kubernetes.io/ja/docs/reference/access-authn-authz/rbac/) | Kubernetes Documentation |
+| 2 | [Kubernetes RBAC とは？基本概念と使い方を解説](https://www.sysdig.com/jp/learn-cloud-native/kubernetes-rbac) | Sysdig |
+| 3 | [概念 - AKS におけるアクセスと ID](https://learn.microsoft.com/ja-jp/azure/aks/concepts-identity) | Microsoft Learn |
+| 4 | [Kubernetes 認可に Azure RBAC を使用する](https://learn.microsoft.com/ja-jp/azure/aks/manage-azure-rbac) | Microsoft Learn |
+| 5 | [Is Kubernetes RBAC too painful?](https://www.reddit.com/r/kubernetes/comments/1j7jlbr/is_kubernetes_rbac_too_painful_how_are_you/) | Reddit r/kubernetes |

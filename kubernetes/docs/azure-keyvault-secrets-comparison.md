@@ -4,13 +4,13 @@ Azure Key Vault に保存されたシークレットを AKS クラスターか�
 
 ## 概要
 
-| 項目               | Secrets Store CSI Driver     | External Secrets Operator (ESO) |
-| ------------------ | ---------------------------- | ------------------------------- |
-| 提供元             | Kubernetes SIG + Azure       | External Secrets プロジェクト   |
-| AKS サポート       | 公式アドオン                 | Helm でインストール             |
-| シークレットの形態 | ファイルとしてマウント       | Kubernetes Secret オブジェクト  |
-| etcd への保存      | なし（オプションで同期可能） | あり                            |
-| アプリ改修         | 必要（ファイル読み取り）     | 不要（従来通り）                |
+| 項目 | Secrets Store CSI Driver | External Secrets Operator (ESO) |
+| --- | --- | --- |
+| 提供元 | Kubernetes SIG + Azure | External Secrets プロジェクト |
+| AKS サポート | 公式アドオン | Helm でインストール |
+| シークレットの形態 | ファイルとしてマウント | Kubernetes Secret オブジェクト |
+| etcd への保存 | なし（オプションで同期可能） | あり |
+| アプリ改修 | 必要（ファイル読み取り） | 不要（従来通り） |
 
 ---
 
@@ -141,12 +141,12 @@ flowchart LR
     end
 ```
 
-| セキュリティ項目     | CSI Driver               | ESO                     |
-| -------------------- | ------------------------ | ----------------------- |
-| etcd 暗号化依存      | ❌ 不要                  | ⚠️ 必要（推奨）         |
-| シークレット露出範囲 | Pod 内のみ               | クラスター全体          |
-| RBAC 制御            | SecretProviderClass 単位 | Secret + ExternalSecret |
-| 監査ログ             | Key Vault のみ           | Key Vault + K8s API     |
+| セキュリティ項目 | CSI Driver | ESO |
+| --- | --- | --- |
+| etcd 暗号化依存 | ❌ 不要 | ⚠️ 必要（推奨） |
+| シークレット露出範囲 | Pod 内のみ | クラスター全体 |
+| RBAC 制御 | SecretProviderClass 単位 | Secret + ExternalSecret |
+| 監査ログ | Key Vault のみ | Key Vault + K8s API |
 
 ### 認証方式
 
@@ -310,18 +310,18 @@ flowchart TB
 
 ## 機能比較表
 
-| 機能                 |  CSI Driver   | ESO |
-| -------------------- | :-----------: | :-: |
-| Azure Key Vault 連携 |      ✅       | ✅  |
-| AWS Secrets Manager  |      ❌       | ✅  |
-| HashiCorp Vault      |      ❌       | ✅  |
-| GCP Secret Manager   |      ❌       | ✅  |
-| 自動ローテーション   |      ✅       | ✅  |
-| Windows コンテナ     |      ✅       | ✅  |
-| etcd バイパス        |      ✅       | ❌  |
-| 環境変数直接利用     | ⚠️ (同期必要) | ✅  |
-| AKS 公式アドオン     |      ✅       | ❌  |
-| ClusterSecretStore   |      ❌       | ✅  |
+| 機能 | CSI Driver | ESO |
+| --- | :---: | :---: |
+| Azure Key Vault 連携 | ✅ | ✅ |
+| AWS Secrets Manager | ❌ | ✅ |
+| HashiCorp Vault | ❌ | ✅ |
+| GCP Secret Manager | ❌ | ✅ |
+| 自動ローテーション | ✅ | ✅ |
+| Windows コンテナ | ✅ | ✅ |
+| etcd バイパス | ✅ | ❌ |
+| 環境変数直接利用 | ⚠️ (同期必要) | ✅ |
+| AKS 公式アドオン | ✅ | ❌ |
+| ClusterSecretStore | ❌ | ✅ |
 
 ---
 

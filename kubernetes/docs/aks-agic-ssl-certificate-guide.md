@@ -2,21 +2,6 @@
 
 Azure Kubernetes Service (AKS) と Application Gateway Ingress Controller (AGIC) 環境で SSL 証明書の自動更新を実現するための包括的なエンタープライズ向けガイドです。
 
-## 目次
-
-1. [概要](#概要)
-2. [アーキテクチャ](#アーキテクチャ)
-3. [アプローチ比較](#アプローチ比較)
-4. [cert-manager + Let's Encrypt](#cert-manager--lets-encrypt)
-5. [Azure Key Vault + CSI Driver](#azure-key-vault--csi-driver)
-6. [Application Gateway for Containers](#application-gateway-for-containers)
-7. [エンタープライズ向けベストプラクティス](#エンタープライズ向けベストプラクティス)
-8. [監視・アラート設定](#監視アラート設定)
-9. [高可用性・災害復旧](#高可用性災害復旧)
-10. [トラブルシューティング](#トラブルシューティング)
-11. [確認コマンド集](#確認コマンド集)
-12. [参考リンク](#参考リンク)
-
 ---
 
 ## 概要
@@ -42,13 +27,13 @@ flowchart LR
 
 ### 主要コンポーネント
 
-| コンポーネント               | 役割                     | 説明                                       |
-| ---------------------------- | ------------------------ | ------------------------------------------ |
-| **cert-manager**             | 証明書ライフサイクル管理 | Kubernetes ネイティブの証明書管理ツール    |
-| **Let's Encrypt**            | 無料 CA                  | ACME プロトコルによる自動証明書発行        |
-| **Azure Key Vault**          | シークレット管理         | HSM バックアップによるセキュアな証明書保管 |
-| **CSI Secrets Store Driver** | シークレット同期         | Key Vault から AKS への証明書マウント      |
-| **Workload Identity**        | 認証                     | サービスアカウントベースのセキュア認証     |
+| コンポーネント | 役割 | 説明 |
+| --- | --- | --- |
+| **cert-manager** | 証明書ライフサイクル管理 | Kubernetes ネイティブの証明書管理ツール |
+| **Let's Encrypt** | 無料 CA | ACME プロトコルによる自動証明書発行 |
+| **Azure Key Vault** | シークレット管理 | HSM バックアップによるセキュアな証明書保管 |
+| **CSI Secrets Store Driver** | シークレット同期 | Key Vault から AKS への証明書マウント |
+| **Workload Identity** | 認証 | サービスアカウントベースのセキュア認証 |
 
 ---
 
@@ -222,16 +207,16 @@ flowchart TB
 
 ### 詳細比較表
 
-| 観点                    | cert-manager + Let's Encrypt | Azure Key Vault + CSI  | ハイブリッド   |
-| ----------------------- | ---------------------------- | ---------------------- | -------------- |
-| **コスト**              | 無料                         | Key Vault 料金         | Key Vault 料金 |
-| **証明書タイプ**        | DV 証明書のみ                | 任意（OV/EV 対応）     | 任意           |
-| **自動更新**            | ✅ 完全自動                  | ✅ 自動ローテーション  | ✅ 完全自動    |
-| **セキュリティ**        | 高                           | 最高（HSM）            | 最高（HSM）    |
-| **エンタープライズ CA** | ❌ 非対応                    | ✅ 対応                | ✅ 対応        |
-| **ワイルドカード**      | ✅ DNS-01 で対応             | ✅ 対応                | ✅ 対応        |
-| **複雑度**              | 中                           | 中〜高                 | 高             |
-| **推奨シーン**          | 公開 Web サービス            | 内部システム・規制対応 | 大規模本番環境 |
+| 観点 | cert-manager + Let's Encrypt | Azure Key Vault + CSI | ハイブリッド |
+| --- | --- | --- | --- |
+| **コスト** | 無料 | Key Vault 料金 | Key Vault 料金 |
+| **証明書タイプ** | DV 証明書のみ | 任意（OV/EV 対応） | 任意 |
+| **自動更新** | ✅ 完全自動 | ✅ 自動ローテーション | ✅ 完全自動 |
+| **セキュリティ** | 高 | 最高（HSM） | 最高（HSM） |
+| **エンタープライズ CA** | ❌ 非対応 | ✅ 対応 | ✅ 対応 |
+| **ワイルドカード** | ✅ DNS-01 で対応 | ✅ 対応 | ✅ 対応 |
+| **複雑度** | 中 | 中〜高 | 高 |
+| **推奨シーン** | 公開 Web サービス | 内部システム・規制対応 | 大規模本番環境 |
 
 ### 選択フローチャート
 
@@ -268,12 +253,12 @@ flowchart TD
 
 ### 前提条件
 
-| 要件                    | 詳細                                   |
-| ----------------------- | -------------------------------------- |
+| 要件 | 詳細 |
+| --- | --- |
 | cert-manager バージョン | v1.11.0 以上（Workload Identity 対応） |
-| AKS 機能                | OIDC Issuer + Workload Identity 有効化 |
-| Azure DNS Zone          | 管理対象ドメインの DNS ゾーン          |
-| RBAC 権限               | DNS Zone Contributor                   |
+| AKS 機能 | OIDC Issuer + Workload Identity 有効化 |
+| Azure DNS Zone | 管理対象ドメインの DNS ゾーン |
+| RBAC 権限 | DNS Zone Contributor |
 
 ### インストール手順
 
@@ -774,11 +759,11 @@ sequenceDiagram
 
 ### 制限事項
 
-| 制限                 | 説明                       | 回避策                            |
-| -------------------- | -------------------------- | --------------------------------- |
-| subPath マウント     | 自動更新が効かない         | Pod 再起動またはファイル監視実装  |
+| 制限 | 説明 | 回避策 |
+| --- | --- | --- |
+| subPath マウント | 自動更新が効かない | Pod 再起動またはファイル監視実装 |
 | シークレット同期遅延 | 最大ポーリング間隔分の遅延 | rotation-poll-interval を短く設定 |
-| ネットワーク要件     | Key Vault への接続必須     | Private Endpoint 設定             |
+| ネットワーク要件 | Key Vault への接続必須 | Private Endpoint 設定 |
 
 ---
 
@@ -817,13 +802,13 @@ flowchart TB
 
 ### AGIC vs Application Gateway for Containers
 
-| 観点                  | AGIC                | Application Gateway for Containers |
-| --------------------- | ------------------- | ---------------------------------- |
-| **アーキテクチャ**    | 既存 App GW を制御  | クラウドネイティブ設計             |
-| **API サポート**      | Ingress API         | Ingress API + Gateway API          |
-| **cert-manager 統合** | 一部制限あり        | ネイティブ対応                     |
-| **スケーラビリティ**  | App GW の制限に依存 | より柔軟                           |
-| **推奨シーン**        | 既存環境            | 新規構築                           |
+| 観点 | AGIC | Application Gateway for Containers |
+| --- | --- | --- |
+| **アーキテクチャ** | 既存 App GW を制御 | クラウドネイティブ設計 |
+| **API サポート** | Ingress API | Ingress API + Gateway API |
+| **cert-manager 統合** | 一部制限あり | ネイティブ対応 |
+| **スケーラビリティ** | App GW の制限に依存 | より柔軟 |
+| **推奨シーン** | 既存環境 | 新規構築 |
 
 ### セットアップ例
 
@@ -1355,11 +1340,11 @@ kubectl describe clusterissuer letsencrypt-prod
 # よくあるエラーと解決策
 ```
 
-| エラーメッセージ                   | 原因                         | 解決策                                            |
-| ---------------------------------- | ---------------------------- | ------------------------------------------------- |
-| `Failed to get Azure authorizer`   | Workload Identity 設定不備   | Federated Credential と ServiceAccount ラベル確認 |
-| `ACME account registration failed` | Let's Encrypt との通信エラー | ネットワーク接続、メールアドレス確認              |
-| `Error initializing DNS provider`  | Azure DNS 権限不足           | DNS Zone Contributor ロール確認                   |
+| エラーメッセージ | 原因 | 解決策 |
+| --- | --- | --- |
+| `Failed to get Azure authorizer` | Workload Identity 設定不備 | Federated Credential と ServiceAccount ラベル確認 |
+| `ACME account registration failed` | Let's Encrypt との通信エラー | ネットワーク接続、メールアドレス確認 |
+| `Error initializing DNS provider` | Azure DNS 権限不足 | DNS Zone Contributor ロール確認 |
 
 #### 2. Challenge が失敗する
 
@@ -1377,11 +1362,11 @@ az network dns record-set txt list \
   --zone-name $DOMAIN
 ```
 
-| 問題                               | 原因                  | 解決策                           |
-| ---------------------------------- | --------------------- | -------------------------------- |
-| DNS-01: TXT レコードが作成されない | 権限不足              | Managed Identity の RBAC 確認    |
-| DNS-01: 検証タイムアウト           | DNS 伝播遅延          | TTL 設定確認、時間をおいて再試行 |
-| HTTP-01: 404 エラー                | AGIC ルーティング問題 | DNS-01 への切り替え推奨          |
+| 問題 | 原因 | 解決策 |
+| --- | --- | --- |
+| DNS-01: TXT レコードが作成されない | 権限不足 | Managed Identity の RBAC 確認 |
+| DNS-01: 検証タイムアウト | DNS 伝播遅延 | TTL 設定確認、時間をおいて再試行 |
+| HTTP-01: 404 エラー | AGIC ルーティング問題 | DNS-01 への切り替え推奨 |
 
 #### 3. Secret が作成されない
 
@@ -1551,38 +1536,38 @@ cmctl renew <certificate-name>
 
 ### 公式ドキュメント
 
-| トピック                           | URL                                                                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| cert-manager AKS チュートリアル    | https://cert-manager.io/docs/tutorials/getting-started-aks-letsencrypt/                                              |
-| cert-manager Azure DNS 設定        | https://cert-manager.io/docs/configuration/acme/dns01/azuredns/                                                      |
-| AGIC Let's Encrypt 設定            | https://learn.microsoft.com/azure/application-gateway/ingress-controller-letsencrypt-certificate-application-gateway |
-| Azure Key Vault CSI Driver         | https://learn.microsoft.com/azure/aks/csi-secrets-store-driver                                                       |
-| Application Gateway for Containers | https://learn.microsoft.com/azure/application-gateway/for-containers/how-to-cert-manager-lets-encrypt-ingress-api    |
-| AKS Workload Identity              | https://learn.microsoft.com/azure/aks/workload-identity-overview                                                     |
+| トピック | URL |
+| --- | --- |
+| cert-manager AKS チュートリアル | https://cert-manager.io/docs/tutorials/getting-started-aks-letsencrypt/ |
+| cert-manager Azure DNS 設定 | https://cert-manager.io/docs/configuration/acme/dns01/azuredns/ |
+| AGIC Let's Encrypt 設定 | https://learn.microsoft.com/azure/application-gateway/ingress-controller-letsencrypt-certificate-application-gateway |
+| Azure Key Vault CSI Driver | https://learn.microsoft.com/azure/aks/csi-secrets-store-driver |
+| Application Gateway for Containers | https://learn.microsoft.com/azure/application-gateway/for-containers/how-to-cert-manager-lets-encrypt-ingress-api |
+| AKS Workload Identity | https://learn.microsoft.com/azure/aks/workload-identity-overview |
 
 ### コミュニティリソース
 
-| トピック                       | URL                                                                                                 |
-| ------------------------------ | --------------------------------------------------------------------------------------------------- |
-| AGIC GitHub ドキュメント       | https://azure.github.io/application-gateway-kubernetes-ingress/how-tos/lets-encrypt/                |
+| トピック | URL |
+| --- | --- |
+| AGIC GitHub ドキュメント | https://azure.github.io/application-gateway-kubernetes-ingress/how-tos/lets-encrypt/ |
 | AGIC + cert-manager 統合ガイド | https://dev.to/adzhydra/solving-cert-manager-and-azure-application-gateway-integration-for-aks-5239 |
-| AKS 本番チェックリスト         | https://www.the-aks-checklist.com/                                                                  |
-| x509-certificate-exporter      | https://github.com/enix/x509-certificate-exporter                                                   |
-| Grafana 証明書ダッシュボード   | https://grafana.com/grafana/dashboards/13922                                                        |
+| AKS 本番チェックリスト | https://www.the-aks-checklist.com/ |
+| x509-certificate-exporter | https://github.com/enix/x509-certificate-exporter |
+| Grafana 証明書ダッシュボード | https://grafana.com/grafana/dashboards/13922 |
 
 ### 関連ドキュメント
 
-| トピック                 | URL                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------ |
-| AKS 証明書ローテーション | https://learn.microsoft.com/azure/aks/certificate-rotation                                 |
-| Azure DNS Private Zone   | https://learn.microsoft.com/azure/dns/private-dns-overview                                 |
-| AKS バックアップと復旧   | https://learn.microsoft.com/azure/architecture/operator-guides/aks/aks-backup-and-recovery |
-| Velero for AKS           | https://learn.microsoft.com/azure/aks/hybrid/backup-workload-cluster                       |
+| トピック | URL |
+| --- | --- |
+| AKS 証明書ローテーション | https://learn.microsoft.com/azure/aks/certificate-rotation |
+| Azure DNS Private Zone | https://learn.microsoft.com/azure/dns/private-dns-overview |
+| AKS バックアップと復旧 | https://learn.microsoft.com/azure/architecture/operator-guides/aks/aks-backup-and-recovery |
+| Velero for AKS | https://learn.microsoft.com/azure/aks/hybrid/backup-workload-cluster |
 
 ---
 
 ## 変更履歴
 
-| 日付       | バージョン | 変更内容 |
-| ---------- | ---------- | -------- |
-| 2026-01-31 | 1.0.0      | 初版作成 |
+| 日付 | バージョン | 変更内容 |
+| --- | --- | --- |
+| 2026-01-31 | 1.0.0 | 初版作成 |

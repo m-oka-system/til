@@ -29,14 +29,14 @@ App Service 証明書は 1 年ごとに更新が必要です。`auto_renew = tru
 
 公式ドキュメントには以下の矛盾する記述があります。
 
-| ドキュメント                                                                                                                                                                                                                        | 記述                                                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ドキュメント | 記述 |
+| --- | --- |
 | [App Service 証明書 + Application Gateway（トラブルシューティング）](https://learn.microsoft.com/en-us/troubleshoot/azure/app-service/connection-issues-with-ssl-or-tls/use-azure-app-service-certificate-with-application-gateway) | "App Service Certificates support autorenewal **only for App Services**. When used in Application Gateway, **autorenewal doesn't automatically propagate**. You must manually update the certificate in Application Gateway after you renew it." |
-| [Application Gateway 証明書の更新](https://learn.microsoft.com/ja-jp/azure/application-gateway/renew-certificates)                                                                                                                  | "The instances poll Key Vault at four-hour intervals to retrieve a renewed version of the certificate if it exists. If an updated certificate is found, the TLS/SSL certificate is **automatically rotated**."                                   |
+| [Application Gateway 証明書の更新](https://learn.microsoft.com/ja-jp/azure/application-gateway/renew-certificates) | "The instances poll Key Vault at four-hour intervals to retrieve a renewed version of the certificate if it exists. If an updated certificate is found, the TLS/SSL certificate is **automatically rotated**." |
 
 この矛盾の背景を以下の通り分析しました。
 
-**「Sync（同期）」操作の実態**
+#### 「Sync（同期）」操作の実態
 
 App Service 証明書の Sync 操作は、更新済み証明書を **App Service のホスト名バインディングに反映する**ものです。Application Gateway には関係しません。
 
@@ -74,14 +74,14 @@ Key Vault 参照 + バージョンなし Secret URI の組み合わせで Applic
 
 3 つのパターンを比較します。
 
-| 項目                       | Pattern 1: 環境別 Key Vault | Pattern 2: クロスサブスクリプション共有 | Pattern 3: cert-manager |
-| -------------------------- | --------------------------- | --------------------------------------- | ----------------------- |
-| 証明書の管理場所           | 各環境の Key Vault          | prod Key Vault のみ                     | Kubernetes Secret       |
-| 年次更新の手間             | 全環境に再コピーが必要      | 自動化要否は要検証（後述）              | 不要（自動更新）        |
-| Key Vault モデル           | RBAC 可（証明書コピー後）   | アクセスポリシー必須                    | 不問                    |
-| App Service 証明書への依存 | あり                        | あり                                    | なし                    |
-| 構成の複雑さ               | 低                          | 中                                      | 中                      |
-| 運用負荷                   | 高（更新時の再コピー）      | 中（更新時の動作が不明確）              | 低                      |
+| 項目 | Pattern 1: 環境別 Key Vault | Pattern 2: クロスサブスクリプション共有 | Pattern 3: cert-manager |
+| --- | --- | --- | --- |
+| 証明書の管理場所 | 各環境の Key Vault | prod Key Vault のみ | Kubernetes Secret |
+| 年次更新の手間 | 全環境に再コピーが必要 | 自動化要否は要検証（後述） | 不要（自動更新） |
+| Key Vault モデル | RBAC 可（証明書コピー後） | アクセスポリシー必須 | 不問 |
+| App Service 証明書への依存 | あり | あり | なし |
+| 構成の複雑さ | 低 | 中 | 中 |
+| 運用負荷 | 高（更新時の再コピー） | 中（更新時の動作が不明確） | 低 |
 
 ---
 
@@ -243,18 +243,18 @@ spec:
   # spec.tls は不要
 ```
 
-**重要な仕様**
+#### 重要な仕様
 
 > `appgw-ssl-certificate` アノテーションは、Ingress に `spec.tls` が定義されている場合は無視されます。両者は相互排他です。
 >
 > 出典: [Application Gateway Ingress Controller アノテーション | Microsoft Learn](https://learn.microsoft.com/ja-jp/azure/application-gateway/ingress-controller-annotations)
 
-| 条件                      | 挙動                                          |
-| ------------------------- | --------------------------------------------- |
-| アノテーションのみ        | HTTPS リスナーが生成される                    |
-| `spec.tls` のみ           | HTTPS リスナーが生成される                    |
-| 両方を同時指定            | `spec.tls` が優先、アノテーションは無視される |
-| 複数ホスト × 異なる証明書 | Ingress を分ける必要がある                    |
+| 条件 | 挙動 |
+| --- | --- |
+| アノテーションのみ | HTTPS リスナーが生成される |
+| `spec.tls` のみ | HTTPS リスナーが生成される |
+| 両方を同時指定 | `spec.tls` が優先、アノテーションは無視される |
+| 複数ホスト × 異なる証明書 | Ingress を分ける必要がある |
 
 ### 方式 B: CSI Driver 経由（cert-manager 類似）
 
@@ -315,14 +315,14 @@ flowchart TD
 
 ### 設計思想の違い
 
-| 観点                   | cert-manager               | CSI Driver                   |
-| ---------------------- | -------------------------- | ---------------------------- |
-| 主目的                 | 証明書のライフサイクル管理 | Pod へのシークレットマウント |
-| Kubernetes Secret 作成 | 主機能                     | 副機能（secretObjects）      |
-| Pod への依存           | なし                       | あり                         |
-| Pod 削除時の Secret    | 残る                       | 削除される                   |
-| 証明書の発行           | できる                     | できない（取得のみ）         |
-| 証明書ソース           | Let's Encrypt / 内部 CA 等 | Key Vault に既存の証明書     |
+| 観点 | cert-manager | CSI Driver |
+| --- | --- | --- |
+| 主目的 | 証明書のライフサイクル管理 | Pod へのシークレットマウント |
+| Kubernetes Secret 作成 | 主機能 | 副機能（secretObjects） |
+| Pod への依存 | なし | あり |
+| Pod 削除時の Secret | 残る | 削除される |
+| 証明書の発行 | できる | できない（取得のみ） |
+| 証明書ソース | Let's Encrypt / 内部 CA 等 | Key Vault に既存の証明書 |
 
 ---
 
@@ -371,11 +371,11 @@ App Service 証明書の更新が Application Gateway に自動伝播するか�
 
 導入前に以下のいずれかの対応を推奨します。
 
-| 対応                               | 内容                                                                                      |
-| ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| 動作検証                           | テスト環境で App Service 証明書を更新し、Application Gateway への反映を確認する           |
-| Microsoft サポートへの確認         | Key Vault 参照 + バージョンなし Secret URI での自動ローテーション動作を問い合わせる       |
-| Azure Automation による自動化      | 証明書有効期限を監視し、期限前に更新トリガーを実行する Runbook を構成する                 |
+| 対応 | 内容 |
+| --- | --- |
+| 動作検証 | テスト環境で App Service 証明書を更新し、Application Gateway への反映を確認する |
+| Microsoft サポートへの確認 | Key Vault 参照 + バージョンなし Secret URI での自動ローテーション動作を問い合わせる |
+| Azure Automation による自動化 | 証明書有効期限を監視し、期限前に更新トリガーを実行する Runbook を構成する |
 | Key Vault マネージド証明書への移行 | App Service 証明書ではなく Key Vault が DigiCert と直接統合する方式に変更する（完全自動） |
 
 ### 実装チェックリスト

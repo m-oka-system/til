@@ -3,11 +3,11 @@
 ```bash
 # if分の構造
 if <コマンド1>; then
-	<コマンド1>の結果が真である場合の処理
+  <コマンド1>の結果が真である場合の処理
 elif <コマンド2>; then
-	<コマンド2>の結果が真である場合の処理
+  <コマンド2>の結果が真である場合の処理
 else
-	上記の結果がすべて偽である場合の処理
+  上記の結果がすべて偽である場合の処理
 fi
 
 # testコマンド(次の2文は同じ意味)
@@ -80,14 +80,14 @@ if [ $? -eq 0 ]; then echo TRUE; else echo FALSE; fi
 
 # 変数がNULLの場合は注意
 if [ -n $var ]; then
-	echo "処理"
+  echo "処理"
 else
   echo "varを入力してください"
 fi
 
 # 変数が空かどうかを判定（任意の一文字 x を使って判定）
 if [ x = x$var ]; then
-	echo "変数の取得に失敗しました。処理を終了します。"
+  echo "変数の取得に失敗しました。処理を終了します。"
   exit 1
 fi
 
@@ -97,17 +97,17 @@ test $OS = "Linux" && UserData="userdata-linux.sh" || UserData="userdata-windows
 # [[]]を使うと[]の内側に&&,||を使うことができる、単語分割されない
 # [[]]は条件を評価するための専用の構文（[はtestコマンド）
 if [[ $x -gt 3 && $x -lt 7 ]]; then
-	echo 'x > 3 and x < 7'
+  echo 'x > 3 and x < 7'
 else
-	echo 'x <= 3 or x >= 7'
+  echo 'x <= 3 or x >= 7'
 fi
 
 # ==、!=の右辺の記号はパス名展開されるが、その他はパス名展開されない
 str1=xyz
 if [[ $str1 == x* ]]; then # マッチするのでYESと表示
-	echo YES
+  echo YES
 else
-	echo NO
+  echo NO
 fi
 
 # ifの判定方法
@@ -127,32 +127,32 @@ fi
 
 ```bash
 for ((i=0; i < ${#domainNames[*]}; i++)); do
-	XXX
+  XXX
 done
 
 for i in ${domainNames[@]}; do
-	XXX
+  XXX
 done
 
 
 # 0001.txtからの連番ファイルを作成する
 for i in $(seq 1 5); do
-	touch "000${i}.txt"
+  touch "000${i}.txt"
 done
 
 # 与えられた引数に対して処理を行う
 for i in "$@"; do
-	echo $i
+  echo $i
 done
 
 # breakとcontinu
 for i in {1..9}; do
-	if [[ $i -eq 3 ]]; then
-		continue
-	elif [[ $i -eq 5 ]]; then
-		break
-	fi
-	echo $i
+  if [[ $i -eq 3 ]]; then
+    continue
+  elif [[ $i -eq 5 ]]; then
+    break
+  fi
+  echo $i
 done
 # 3の時は次の繰り返しに移行。5の時はループを抜ける
 1
@@ -197,20 +197,20 @@ done
 i=1
 while [ "$i" -le 10 ]
 do
-	echo $i
-	i=$((i + 2))
+  echo $i
+  i=$((i + 2))
 done
 
 i=1
 while [ "$status" != "completed" ]
 do
-	sleep 1m
-	status=$()
-	if [ $i -gt 60 ]; then
-		echo "time out"
-		exit 1
-	fi
-	i=$((i + 1))
+  sleep 1m
+  status=$()
+  if [ $i -gt 60 ]; then
+    echo "time out"
+    exit 1
+  fi
+  i=$((i + 1))
 done
 ```
 
@@ -220,13 +220,13 @@ done
 # select文の構造
 select 変数 in リスト
 do
-	処理
+  処理
 done
 
 # 3つの中から選択
 select name in "apple" "banana" "orange"
 do
-	echo "You selected" $name
+  echo "You selected" $name
 done
 
 1) apple

@@ -36,7 +36,7 @@ gh stack merge             # マージ（引数なし = 対話ウィザードで
 
 ### `gh stack init`
 
-```
+```text
 gh stack init [flags] [branches...]
 ```
 
@@ -44,8 +44,8 @@ gh stack init [flags] [branches...]
 現在のブランチを最初の層にするか選べる）。**既存ブランチを渡すと adopt され、
 存在しないブランチは新規作成される。**
 
-| フラグ                | 意味                                                   |
-| --------------------- | ------------------------------------------------------ |
+| フラグ | 意味 |
+| --- | --- |
 | `-b, --base <branch>` | trunk ブランチ。省略時はリポジトリのデフォルトブランチ |
 
 ```bash
@@ -57,17 +57,17 @@ gh stack init -b release/2026-08 feat/a        # trunk を指定
 
 ### `gh stack add`
 
-```
+```text
 gh stack add [flags] [branch]
 ```
 
 現在の HEAD に新しいブランチを作り、**スタックの最上部に追加**してチェックアウトする。
 **スタックの最上層のブランチにいるときに実行する必要がある。**
 
-| フラグ                   | 意味                                       |
-| ------------------------ | ------------------------------------------ |
-| `-A, --all`              | 未追跡ファイルを含むすべての変更をステージ |
-| `-u, --update`           | 追跡済みファイルのみステージ               |
+| フラグ | 意味 |
+| --- | --- |
+| `-A, --all` | 未追跡ファイルを含むすべての変更をステージ |
+| `-u, --update` | 追跡済みファイルのみステージ |
 | `-m, --message <string>` | 新しい層を作り、**その層に**コミットを作る |
 
 `-A` と `-u` は同時に使えない。
@@ -87,18 +87,18 @@ gh stack add -Am "feat: add store layer" feat/b     # ステージ+コミット+
 
 ### `gh stack view`
 
-```
+```text
 gh stack view [flags]
 ```
 
-| フラグ        | 意味           |
-| ------------- | -------------- |
+| フラグ | 意味 |
+| --- | --- |
 | `-s, --short` | コンパクト出力 |
-| `--json`      | JSON 出力      |
+| `--json` | JSON 出力 |
 
 ### `gh stack modify`
 
-```
+```text
 gh stack modify [flags]
 ```
 
@@ -106,22 +106,22 @@ gh stack modify [flags]
 並べ替え・削除に加え、**"Insert below" / "Insert above"** で
 スタックの途中に層を挿入できる（`add` では挿入できない）。
 
-| フラグ       | 意味                     |
-| ------------ | ------------------------ |
+| フラグ | 意味 |
+| --- | --- |
 | `--continue` | コンフリクト解決後に続行 |
-| `--abort`    | 組み替え前の状態に戻す   |
+| `--abort` | 組み替え前の状態に戻す |
 
 ### `gh stack unstack`
 
-```
+```text
 gh stack unstack [<stack-number>] [flags]
 ```
 
 スタックをローカル追跡から外し、GitHub 上でもスタックを解除する。
 **PR とブランチは残る。**
 
-| フラグ    | 意味                                              |
-| --------- | ------------------------------------------------- |
+| フラグ | 意味 |
+| --- | --- |
 | `--local` | ローカル追跡のみ削除（GitHub 上のスタックは残す） |
 
 ---
@@ -130,48 +130,48 @@ gh stack unstack [<stack-number>] [flags]
 
 ### `gh stack submit`
 
-```
+```text
 gh stack submit [flags]
 ```
 
 全ブランチを push → PR を作成 / 更新 → GitHub 上でスタックとしてリンク。
 
-| フラグ            | 意味                                                                                                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------- |
-| `--auto`          | エディタを開かず、タイトルを自動生成。**単独で使うと新規 PR は draft になる**（`--open` と併用する） |
-| `--open`          | draft ではなく ready for review で作成                                                               |
-| `--remote <name>` | push 先リモート                                                                                      |
+| フラグ | 意味 |
+| --- | --- |
+| `--auto` | エディタを開かず、タイトルを自動生成。**単独で使うと新規 PR は draft になる**（`--open` と併用する） |
+| `--open` | draft ではなく ready for review で作成 |
+| `--remote <name>` | push 先リモート |
 
 ### `gh stack sync`
 
-```
+```text
 gh stack sync [flags]
 ```
 
 fetch → rebase → push → PR 状態同期を 1 コマンドで。**日常運用の主力。**
 
-| フラグ            | 意味                                   |
-| ----------------- | -------------------------------------- |
-| `--remote <name>` | fetch / push するリモート              |
-| `--prune`         | マージ済み PR のローカルブランチを削除 |
+| フラグ | 意味 |
+| --- | --- |
+| `--remote <name>` | fetch / push するリモート |
+| `--prune` | マージ済み PR のローカルブランチを削除 |
 
 ### `gh stack rebase`
 
-```
+```text
 gh stack rebase [flags] [branch]
 ```
 
 リモートから pull し、スタック全体にカスケードリベースを実行する。
 引数のブランチは起点（省略時は現在のブランチ）。
 
-| フラグ                            | 意味                                          |
-| --------------------------------- | --------------------------------------------- |
-| `--downstack`                     | trunk から現在のブランチまで                  |
-| `--upstack`                       | 現在のブランチから最上層まで                  |
-| `--no-trunk`                      | trunk のリベースをスキップ                    |
-| `--continue`                      | コンフリクト解決後に続行                      |
-| `--abort`                         | ブランチを元の状態に戻す                      |
-| `--remote <name>`                 | 対象リモート                                  |
+| フラグ | 意味 |
+| --- | --- |
+| `--downstack` | trunk から現在のブランチまで |
+| `--upstack` | 現在のブランチから最上層まで |
+| `--no-trunk` | trunk のリベースをスキップ |
+| `--continue` | コンフリクト解決後に続行 |
+| `--abort` | ブランチを元の状態に戻す |
+| `--remote <name>` | 対象リモート |
 | `--committer-date-is-author-date` | コミット日時を保持（別名 `--preserve-dates`） |
 
 > [!WARNING]
@@ -180,30 +180,30 @@ gh stack rebase [flags] [branch]
 
 ### `gh stack push`
 
-```
+```text
 gh stack push [flags]
 ```
 
 スタック内のアクティブなブランチをリモートに push する（PR は作らない）。
 
-| フラグ            | 意味            |
-| ----------------- | --------------- |
+| フラグ | 意味 |
+| --- | --- |
 | `--remote <name>` | push 先リモート |
 
 ### `gh stack link`
 
-```
+```text
 gh stack link [flags] <stack-number | branch-or-pr> <branch-or-pr> [...]
 ```
 
 既存の PR を GitHub 上でスタックとしてリンクする。**ローカル追跡は作らない。**
 **下から順に**指定する。
 
-| フラグ            | 意味                           |
-| ----------------- | ------------------------------ |
+| フラグ | 意味 |
+| --- | --- |
 | `--base <branch>` | スタック最下層の base ブランチ |
-| `--open`          | PR を ready for review にする  |
-| `--remote <name>` | 対象リモート                   |
+| `--open` | PR を ready for review にする |
+| `--remote <name>` | 対象リモート |
 
 ```bash
 gh stack link --base main feat/a feat/b feat/c
@@ -212,7 +212,7 @@ gh stack link --base main 12 13 14
 
 ### `gh stack merge`
 
-```
+```text
 gh stack merge [<stack-number> | <pr-number>] [flags]
 ```
 
@@ -220,7 +220,7 @@ gh stack merge [<stack-number> | <pr-number>] [flags]
 >
 > **数字だけを渡すと、まずスタック番号として解決されます。**
 >
-> ```
+> ```text
 > A bare number is treated first as a stack number, then as a pull request number.
 > ```
 >
@@ -229,27 +229,27 @@ gh stack merge [<stack-number> | <pr-number>] [flags]
 
 1 つ以上のスタック PR をマージする。**指定した PR とその下の未マージ層がまとめて着地する。**
 
-| フラグ                    | 意味                           |
-| ------------------------- | ------------------------------ |
-| `--merge-method <method>` | `merge` / `squash` / `rebase`  |
-| `--merge`                 | `--merge-method merge` の短縮  |
-| `--squash`                | `--merge-method squash` の短縮 |
-| `--rebase`                | `--merge-method rebase` の短縮 |
-| `-y, --yes`               | 確認プロンプトなし             |
+| フラグ | 意味 |
+| --- | --- |
+| `--merge-method <method>` | `merge` / `squash` / `rebase` |
+| `--merge` | `--merge-method merge` の短縮 |
+| `--squash` | `--merge-method squash` の短縮 |
+| `--rebase` | `--merge-method rebase` の短縮 |
+| `-y, --yes` | 確認プロンプトなし |
 
 ---
 
 ## ナビゲーション
 
-| コマンド                                                                    | 動作                                             |
-| --------------------------------------------------------------------------- | ------------------------------------------------ |
+| コマンド | 動作 |
+| --- | --- |
 | `gh stack checkout [<stack-number> \| <pr-number> \| <pr-url> \| <branch>]` | 指定した層をチェックアウト（スタック外からも可） |
-| `gh stack switch`                                                           | 対話的に層を選んで移動                           |
-| `gh stack up [n]`                                                           | n 層上へ（trunk から離れる方向、既定 1）         |
-| `gh stack down [n]`                                                         | n 層下へ（trunk に近づく方向、既定 1）           |
-| `gh stack top`                                                              | 最上層へ                                         |
-| `gh stack bottom`                                                           | 最下層へ                                         |
-| `gh stack trunk`                                                            | trunk へ                                         |
+| `gh stack switch` | 対話的に層を選んで移動 |
+| `gh stack up [n]` | n 層上へ（trunk から離れる方向、既定 1） |
+| `gh stack down [n]` | n 層下へ（trunk に近づく方向、既定 1） |
+| `gh stack top` | 最上層へ |
+| `gh stack bottom` | 最下層へ |
+| `gh stack trunk` | trunk へ |
 
 ```bash
 gh stack checkout https://github.com/OWNER/REPO/pull/42     # 他人のスタックを取り込む
@@ -261,14 +261,14 @@ gh stack checkout https://github.com/OWNER/REPO/pull/42     # 他人のスタッ
 
 ### `gh stack alias`
 
-```
+```text
 gh stack alias [flags] [name]
 ```
 
 短縮エイリアスを作る。名前省略時は `gs`。
 
-| フラグ     | 意味                     |
-| ---------- | ------------------------ |
+| フラグ | 意味 |
+| --- | --- |
 | `--remove` | 作成済みエイリアスを削除 |
 
 ```bash
@@ -279,7 +279,7 @@ gh stack alias --remove
 
 ### `gh stack feedback`
 
-```
+```text
 gh stack feedback [title]
 ```
 
@@ -289,19 +289,19 @@ gh stack feedback [title]
 
 ## 終了コード
 
-| コード | 意味                                        |
-| ------ | ------------------------------------------- |
-| 0      | 成功                                        |
-| 1      | 一般エラー                                  |
-| 2      | スタック内にいない / スタックが見つからない |
-| 3      | リベースのコンフリクト                      |
-| 4      | GitHub API の失敗                           |
-| 5      | 引数 / フラグが不正                         |
-| 6      | 曖昧な指定（disambiguation が必要）         |
-| 7      | すでにリベース進行中                        |
-| 8      | 他プロセスがスタックをロック中              |
-| 9      | スタック PR が有効になっていない            |
-| 10     | `modify` セッションが中断された             |
+| コード | 意味 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | 一般エラー |
+| 2 | スタック内にいない / スタックが見つからない |
+| 3 | リベースのコンフリクト |
+| 4 | GitHub API の失敗 |
+| 5 | 引数 / フラグが不正 |
+| 6 | 曖昧な指定（disambiguation が必要） |
+| 7 | すでにリベース進行中 |
+| 8 | 他プロセスがスタックをロック中 |
+| 9 | スタック PR が有効になっていない |
+| 10 | `modify` セッションが中断された |
 
 対処は [トラブルシューティング](troubleshooting.md) を参照。
 
@@ -309,22 +309,22 @@ gh stack feedback [title]
 
 ## 環境変数
 
-| 変数             | 値                        | 既定   | 意味       |
-| ---------------- | ------------------------- | ------ | ---------- |
+| 変数 | 値 | 既定 | 意味 |
+| --- | --- | --- | --- |
 | `GH_STACK_THEME` | `auto` / `light` / `dark` | `auto` | 出力の配色 |
 
 ---
 
 ## 用語
 
-| 用語               | 意味                                      |
-| ------------------ | ----------------------------------------- |
-| stack              | base が数珠つなぎになった PR の並び       |
-| layer              | スタック内の 1 つの PR                    |
-| trunk              | スタックが着地するブランチ（通常 `main`） |
-| base               | 各 PR のターゲットブランチ                |
-| bottom PR / top PR | 最下層 / 最上層の PR                      |
-| stack number       | スタックの識別番号                        |
+| 用語 | 意味 |
+| --- | --- |
+| stack | base が数珠つなぎになった PR の並び |
+| layer | スタック内の 1 つの PR |
+| trunk | スタックが着地するブランチ（通常 `main`） |
+| base | 各 PR のターゲットブランチ |
+| bottom PR / top PR | 最下層 / 最上層の PR |
+| stack number | スタックの識別番号 |
 
 ---
 

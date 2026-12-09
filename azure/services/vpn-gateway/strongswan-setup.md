@@ -13,13 +13,13 @@ Azure VPN Gateway と Ubuntu VM 間で S2S VPN 接続を確立する手順。
 
 ## 必要な情報
 
-| 項目                      | 説明                                        | 例                     |
-| ------------------------- | ------------------------------------------- | ---------------------- |
-| VM パブリック IP          | strongSwan 側のグローバル IP                | `203.0.113.10`         |
-| VM サブネット             | 対向側として広告するアドレス空間            | `10.0.0.0/16`          |
-| VPN Gateway パブリック IP | Azure 側のゲートウェイ IP                   | `198.51.100.1`         |
-| Azure VNet アドレス空間   | VPN 経由でアクセスする Azure 側ネットワーク | `172.16.0.0/16`        |
-| PSK（事前共有キー）       | 両端で一致させる共有キー                    | `YourPreSharedKey123!` |
+| 項目 | 説明 | 例 |
+| --- | --- | --- |
+| VM パブリック IP | strongSwan 側のグローバル IP | `203.0.113.10` |
+| VM サブネット | 対向側として広告するアドレス空間 | `10.0.0.0/16` |
+| VPN Gateway パブリック IP | Azure 側のゲートウェイ IP | `198.51.100.1` |
+| Azure VNet アドレス空間 | VPN 経由でアクセスする Azure 側ネットワーク | `172.16.0.0/16` |
+| PSK（事前共有キー） | 両端で一致させる共有キー | `YourPreSharedKey123!` |
 
 ## 手順
 
@@ -64,18 +64,18 @@ EOF
 
 #### パラメータ説明
 
-| パラメータ           | 説明                                                          |
-| -------------------- | ------------------------------------------------------------- |
-| `keyexchange=ikev2`  | IKEv2 プロトコルを使用                                        |
-| `left=%defaultroute` | ローカル側 IP を自動検出（NAT 環境対応）                      |
-| `leftid`             | ローカル側の識別子（パブリック IP を指定）                    |
-| `leftsubnet`         | ローカル側が広告するネットワーク範囲                          |
-| `right`              | Azure VPN Gateway のパブリック IP                             |
-| `rightsubnet`        | Azure 側のネットワーク範囲                                    |
-| `ike`                | IKE Phase 1 の暗号スイート（複数提示し Azure 側に選択させる） |
-| `esp`                | ESP（Phase 2）の暗号スイート                                  |
-| `dpdaction=restart`  | Dead Peer Detection でピアが応答しない場合に自動再接続        |
-| `auto=start`         | サービス起動時に自動接続                                      |
+| パラメータ | 説明 |
+| --- | --- |
+| `keyexchange=ikev2` | IKEv2 プロトコルを使用 |
+| `left=%defaultroute` | ローカル側 IP を自動検出（NAT 環境対応） |
+| `leftid` | ローカル側の識別子（パブリック IP を指定） |
+| `leftsubnet` | ローカル側が広告するネットワーク範囲 |
+| `right` | Azure VPN Gateway のパブリック IP |
+| `rightsubnet` | Azure 側のネットワーク範囲 |
+| `ike` | IKE Phase 1 の暗号スイート（複数提示し Azure 側に選択させる） |
+| `esp` | ESP（Phase 2）の暗号スイート |
+| `dpdaction=restart` | Dead Peer Detection でピアが応答しない場合に自動再接続 |
+| `auto=start` | サービス起動時に自動接続 |
 
 ### 3. PSK（事前共有キー）設定
 
@@ -108,7 +108,7 @@ sudo ipsec statusall
 
 期待する出力:
 
-```
+```text
 Security Associations (1 up, 0 connecting):
    azure-vpn[1]: ESTABLISHED xx seconds ago, 10.0.1.4[203.0.113.10]...198.51.100.1[198.51.100.1]
    azure-vpn{1}:  INSTALLED, TUNNEL, reqid 1, ESP in UDP SPIs: xxxxxxxx_i xxxxxxxx_o

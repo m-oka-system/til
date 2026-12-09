@@ -60,14 +60,15 @@ terragrunt run --log-level debug --inputs-debug -- plan
 ```
 
 このコマンドにより:
+
 - `terragrunt-debug.tfvars.json` ファイルが生成（OpenTofu/Terraform に渡される全変数を含む）
 - 同一の呼び出しを手動で再現するための手順が表示
 
 ### デバッグワークフロー
 
 1. デバッグコマンドを実行
-2. `terragrunt-debug.tfvars.json` を確認して入力値を検証
-3. デバッグファイルを使って手動で OpenTofu/Terraform を呼び出し、問題の切り分け:
+1. `terragrunt-debug.tfvars.json` を確認して入力値を検証
+1. デバッグファイルを使って手動で OpenTofu/Terraform を呼び出し、問題の切り分け:
    - インフラコードの設定ミス
    - Terragrunt のエラー
    - OpenTofu/Terraform のエラー

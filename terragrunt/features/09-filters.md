@@ -9,7 +9,7 @@
 ## フィルタ式の種類
 
 | 式の種類 | 説明 | 例 |
-|---------|------|-----|
+| --- | --- | --- |
 | **Name** | 名前でユニット/スタックを識別 | `name=web` |
 | **Path** | ファイルシステム上の位置で対象を指定 | `./prod/**` |
 | **Attribute** | 設定プロパティでマッチ | `type=stack` |
@@ -50,7 +50,7 @@ terragrunt run --all --filter './subtree/**' --filter '!./subtree/dependency/**'
 ## レガシーフラグとの対応
 
 | 旧フラグ | 新しい `--filter` |
-|---------|-------------------|
+| --- | --- |
 | `--queue-include-dir=./path` | `--filter='./path'` |
 | `--queue-exclude-dir=./path` | `--filter='!./path'` |
 

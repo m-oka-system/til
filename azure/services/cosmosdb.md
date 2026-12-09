@@ -4,7 +4,7 @@
 - 世界中の Azure リージョンに分散できる
 - 書き込み可能なデータベースを複数持てる（マルチマスター）
 - すべての整合性レベルの読み取り待機時間は 99 パーセンタイルで 10 ミリ秒未満となるように保証されている
-- 最大 99.999%の読み取り/書き込み可用性 [SLA](https://learn.microsoft.com/ja-jp/azure/cosmos-db/high-availability#slas)
+- 最大 99.999% の読み取り/書き込み可用性 [SLA](https://learn.microsoft.com/ja-jp/azure/cosmos-db/high-availability#slas)
 - NoSQL、MongoDB、PostgreSQL Cassandra、Gremlin、Table などの複数のデータベース API
 
 ## コスト
@@ -34,12 +34,12 @@ https://cosmos.azure.com/capacitycalculator/
 
 ## データベース構造
 
-| CosmosDB  | RDB      |
-| --------- | -------- |
-| Account   | -        |
-| Database  | Database |
-| Container | Table    |
-| Item      | Record   |
+| CosmosDB | RDB |
+| --- | --- |
+| Account | - |
+| Database | Database |
+| Container | Table |
+| Item | Record |
 
 ```mermaid
 flowchart TD;

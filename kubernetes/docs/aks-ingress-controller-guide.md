@@ -2,20 +2,6 @@
 
 Azure Kubernetes Service (AKS) で Application Gateway Ingress Controller (AGIC) を使用するための包括的なガイドです。
 
-## 目次
-
-1. [概要](#概要)
-2. [アーキテクチャ](#アーキテクチャ)
-3. [前提条件](#前提条件)
-4. [有効化手順](#有効化手順)
-5. [紐づけの仕組み](#紐づけの仕組み)
-6. [必要なマニフェスト](#必要なマニフェスト)
-7. [Annotations リファレンス](#annotations-リファレンス)
-8. [TLS/HTTPS 設定](#tlshttps-設定)
-9. [トラブルシューティング](#トラブルシューティング)
-10. [確認コマンド集](#確認コマンド集)
-11. [ベストプラクティス](#ベストプラクティス)
-
 ---
 
 ## 概要
@@ -26,21 +12,21 @@ Application Gateway Ingress Controller (AGIC) は、AKS クラスター内で動
 
 ### 用語の整理
 
-| 用語                    | 説明                                             | 実体                        |
-| ----------------------- | ------------------------------------------------ | --------------------------- |
-| **Ingress リソース**    | ルーティングルールの宣言（YAML で定義）          | Kubernetes API オブジェクト |
-| **Ingress Controller**  | Ingress を監視し、LB を設定するプログラム        | AGIC Pod                    |
-| **Application Gateway** | 実際にトラフィックを処理する L7 ロードバランサー | Azure PaaS リソース         |
+| 用語 | 説明 | 実体 |
+| --- | --- | --- |
+| **Ingress リソース** | ルーティングルールの宣言（YAML で定義） | Kubernetes API オブジェクト |
+| **Ingress Controller** | Ingress を監視し、LB を設定するプログラム | AGIC Pod |
+| **Application Gateway** | 実際にトラフィックを処理する L7 ロードバランサー | Azure PaaS リソース |
 
 ### デプロイ方式の比較
 
-| 項目             | AKS アドオン（推奨）   | Helm デプロイ    |
-| ---------------- | ---------------------- | ---------------- |
-| 管理             | フルマネージド         | 手動管理         |
-| 更新             | 自動更新               | 手動更新         |
-| 設定の柔軟性     | 制限あり               | カスタマイズ可能 |
-| サポート         | Microsoft サポート対象 | コミュニティ     |
-| 複数クラスタ対応 | 1 クラスタ = 1 App GW  | 柔軟に設定可能   |
+| 項目 | AKS アドオン（推奨） | Helm デプロイ |
+| --- | --- | --- |
+| 管理 | フルマネージド | 手動管理 |
+| 更新 | 自動更新 | 手動更新 |
+| 設定の柔軟性 | 制限あり | カスタマイズ可能 |
+| サポート | Microsoft サポート対象 | コミュニティ |
+| 複数クラスタ対応 | 1 クラスタ = 1 App GW | 柔軟に設定可能 |
 
 ---
 
@@ -161,12 +147,12 @@ flowchart LR
 
 ### 必須要件
 
-| 要件                       | 詳細                                                  |
-| -------------------------- | ----------------------------------------------------- |
-| Application Gateway SKU    | **Standard_v2** または **WAF_v2** のみ（v1 は非対応） |
-| AKS ネットワークプラグイン | Azure CNI、Azure CNI Overlay、または Kubenet          |
-| Managed Identity           | AKS で Managed Identity が有効であること              |
-| サブネット                 | Application Gateway 用のサブネット（最大 /24）        |
+| 要件 | 詳細 |
+| --- | --- |
+| Application Gateway SKU | **Standard_v2** または **WAF_v2** のみ（v1 は非対応） |
+| AKS ネットワークプラグイン | Azure CNI、Azure CNI Overlay、または Kubenet |
+| Managed Identity | AKS で Managed Identity が有効であること |
+| サブネット | Application Gateway 用のサブネット（最大 /24） |
 
 ### ネットワーク構成（同一 VNet 内）
 
@@ -190,20 +176,20 @@ flowchart TB
 
 ### サブネット設計例
 
-| サブネット    | CIDR          | 用途                     |
-| ------------- | ------------- | ------------------------ |
-| AKS Subnet    | 10.10.10.0/24 | AKS ノードと Pod         |
+| サブネット | CIDR | 用途 |
+| --- | --- | --- |
+| AKS Subnet | 10.10.10.0/24 | AKS ノードと Pod |
 | App GW Subnet | 10.10.20.0/24 | Application Gateway 専用 |
-| （予備）      | 10.10.30.0/24 | 将来の拡張用             |
+| （予備） | 10.10.30.0/24 | 将来の拡張用 |
 
 ### CNI プラグイン比較
 
-| CNI プラグイン            | ネットワークモデル | AGIC 対応                  | 特徴                   |
-| ------------------------- | ------------------ | -------------------------- | ---------------------- |
-| **Azure CNI Overlay**     | Overlay            | ✅（v1.9.1+）              | VNet IP 節約、推奨     |
-| **Azure CNI Pod Subnet**  | Flat               | ✅                         | Pod に直接 VNet IP     |
-| **Azure CNI Node Subnet** | Flat               | ✅                         | シンプル、スケール制限 |
-| **Kubenet**               | Overlay            | ✅（要ルートテーブル設定） | レガシー               |
+| CNI プラグイン | ネットワークモデル | AGIC 対応 | 特徴 |
+| --- | --- | --- | --- |
+| **Azure CNI Overlay** | Overlay | ✅（v1.9.1+） | VNet IP 節約、推奨 |
+| **Azure CNI Pod Subnet** | Flat | ✅ | Pod に直接 VNet IP |
+| **Azure CNI Node Subnet** | Flat | ✅ | シンプル、スケール制限 |
+| **Kubenet** | Overlay | ✅（要ルートテーブル設定） | レガシー |
 
 ---
 
@@ -488,10 +474,10 @@ spec:
 
 ### Ingress 指定方式の比較
 
-| 方式                       | 設定方法                                                 | 推奨 |
-| -------------------------- | -------------------------------------------------------- | ---- |
-| **IngressClass（推奨）**   | `spec.ingressClassName: azure-application-gateway`       | ✅   |
-| **Annotation（従来方式）** | `kubernetes.io/ingress.class: azure/application-gateway` | △    |
+| 方式 | 設定方法 | 推奨 |
+| --- | --- | --- |
+| **IngressClass（推奨）** | `spec.ingressClassName: azure-application-gateway` | ✅ |
+| **Annotation（従来方式）** | `kubernetes.io/ingress.class: azure/application-gateway` | △ |
 
 ---
 
@@ -499,45 +485,45 @@ spec:
 
 ### 基本設定
 
-| Annotation                                                | 説明                         | デフォルト |
-| --------------------------------------------------------- | ---------------------------- | ---------- |
-| `appgw.ingress.kubernetes.io/backend-protocol`            | バックエンドプロトコル       | `http`     |
-| `appgw.ingress.kubernetes.io/backend-hostname`            | バックエンドホスト名         | -          |
-| `appgw.ingress.kubernetes.io/request-timeout`             | リクエストタイムアウト（秒） | `30`       |
-| `appgw.ingress.kubernetes.io/connection-draining`         | 接続ドレイン有効化           | `false`    |
-| `appgw.ingress.kubernetes.io/connection-draining-timeout` | ドレインタイムアウト（秒）   | `30`       |
+| Annotation | 説明 | デフォルト |
+| --- | --- | --- |
+| `appgw.ingress.kubernetes.io/backend-protocol` | バックエンドプロトコル | `http` |
+| `appgw.ingress.kubernetes.io/backend-hostname` | バックエンドホスト名 | - |
+| `appgw.ingress.kubernetes.io/request-timeout` | リクエストタイムアウト（秒） | `30` |
+| `appgw.ingress.kubernetes.io/connection-draining` | 接続ドレイン有効化 | `false` |
+| `appgw.ingress.kubernetes.io/connection-draining-timeout` | ドレインタイムアウト（秒） | `30` |
 
 ### ヘルスプローブ設定
 
-| Annotation                                                     | 説明                       | デフォルト  |
-| -------------------------------------------------------------- | -------------------------- | ----------- |
-| `appgw.ingress.kubernetes.io/health-probe-hostname`            | プローブホスト名           | `127.0.0.1` |
-| `appgw.ingress.kubernetes.io/health-probe-port`                | プローブポート             | `80`        |
-| `appgw.ingress.kubernetes.io/health-probe-path`                | プローブパス               | `/`         |
-| `appgw.ingress.kubernetes.io/health-probe-status-codes`        | 正常ステータスコード       | `200-399`   |
-| `appgw.ingress.kubernetes.io/health-probe-interval`            | プローブ間隔（秒）         | `30`        |
-| `appgw.ingress.kubernetes.io/health-probe-timeout`             | プローブタイムアウト（秒） | `30`        |
-| `appgw.ingress.kubernetes.io/health-probe-unhealthy-threshold` | 異常判定回数               | `3`         |
+| Annotation | 説明 | デフォルト |
+| --- | --- | --- |
+| `appgw.ingress.kubernetes.io/health-probe-hostname` | プローブホスト名 | `127.0.0.1` |
+| `appgw.ingress.kubernetes.io/health-probe-port` | プローブポート | `80` |
+| `appgw.ingress.kubernetes.io/health-probe-path` | プローブパス | `/` |
+| `appgw.ingress.kubernetes.io/health-probe-status-codes` | 正常ステータスコード | `200-399` |
+| `appgw.ingress.kubernetes.io/health-probe-interval` | プローブ間隔（秒） | `30` |
+| `appgw.ingress.kubernetes.io/health-probe-timeout` | プローブタイムアウト（秒） | `30` |
+| `appgw.ingress.kubernetes.io/health-probe-unhealthy-threshold` | 異常判定回数 | `3` |
 
 ### SSL/TLS 設定
 
-| Annotation                                                   | 説明                    | デフォルト |
-| ------------------------------------------------------------ | ----------------------- | ---------- |
-| `appgw.ingress.kubernetes.io/ssl-redirect`                   | HTTP→HTTPS リダイレクト | `false`    |
-| `appgw.ingress.kubernetes.io/appgw-ssl-certificate`          | App GW の SSL 証明書名  | -          |
-| `appgw.ingress.kubernetes.io/appgw-ssl-profile`              | SSL プロファイル名      | -          |
-| `appgw.ingress.kubernetes.io/appgw-trusted-root-certificate` | 信頼されたルート証明書  | -          |
+| Annotation | 説明 | デフォルト |
+| --- | --- | --- |
+| `appgw.ingress.kubernetes.io/ssl-redirect` | HTTP→HTTPS リダイレクト | `false` |
+| `appgw.ingress.kubernetes.io/appgw-ssl-certificate` | App GW の SSL 証明書名 | - |
+| `appgw.ingress.kubernetes.io/appgw-ssl-profile` | SSL プロファイル名 | - |
+| `appgw.ingress.kubernetes.io/appgw-trusted-root-certificate` | 信頼されたルート証明書 | - |
 
 ### その他
 
-| Annotation                                           | 説明                       | デフォルト |
-| ---------------------------------------------------- | -------------------------- | ---------- |
-| `appgw.ingress.kubernetes.io/cookie-based-affinity`  | セッションアフィニティ     | `false`    |
-| `appgw.ingress.kubernetes.io/use-private-ip`         | プライベート IP 使用       | `false`    |
-| `appgw.ingress.kubernetes.io/override-frontend-port` | フロントエンドポート上書き | -          |
-| `appgw.ingress.kubernetes.io/waf-policy-for-path`    | WAF ポリシー               | -          |
-| `appgw.ingress.kubernetes.io/rewrite-rule-set`       | Rewrite ルールセット       | -          |
-| `appgw.ingress.kubernetes.io/rule-priority`          | ルール優先度               | -          |
+| Annotation | 説明 | デフォルト |
+| --- | --- | --- |
+| `appgw.ingress.kubernetes.io/cookie-based-affinity` | セッションアフィニティ | `false` |
+| `appgw.ingress.kubernetes.io/use-private-ip` | プライベート IP 使用 | `false` |
+| `appgw.ingress.kubernetes.io/override-frontend-port` | フロントエンドポート上書き | - |
+| `appgw.ingress.kubernetes.io/waf-policy-for-path` | WAF ポリシー | - |
+| `appgw.ingress.kubernetes.io/rewrite-rule-set` | Rewrite ルールセット | - |
+| `appgw.ingress.kubernetes.io/rule-priority` | ルール優先度 | - |
 
 ---
 
@@ -700,11 +686,11 @@ kubectl describe ingress <INGRESS_NAME>
 
 ConfigMap で `APPGW_VERBOSITY_LEVEL` を変更:
 
-| レベル | 説明                                       |
-| ------ | ------------------------------------------ |
-| 1      | デフォルト。起動情報、警告、エラー         |
-| 3      | イベントと変更の詳細情報                   |
-| 5      | 最大詳細。ARM に送信される JSON 設定を含む |
+| レベル | 説明 |
+| --- | --- |
+| 1 | デフォルト。起動情報、警告、エラー |
+| 3 | イベントと変更の詳細情報 |
+| 5 | 最大詳細。ARM に送信される JSON 設定を含む |
 
 ---
 
@@ -829,24 +815,24 @@ mindmap
 
 ### 推奨事項
 
-| カテゴリ         | 推奨事項                                                |
-| ---------------- | ------------------------------------------------------- |
-| **構成**         | 1 つの AKS クラスタに 1 つの Application Gateway を使用 |
-| **ネットワーク** | Azure CNI Overlay を使用（IP アドレス節約）             |
-| **配置**         | AKS と App GW は同一 VNet 内に配置                      |
-| **セキュリティ** | インターネット向けアプリには WAF を有効化               |
-| **可用性**       | 複数の Pod レプリカを使用                               |
-| **監視**         | Application Gateway の Activity Log を監視              |
-| **IaC**          | Terraform/Bicep で設定を管理                            |
+| カテゴリ | 推奨事項 |
+| --- | --- |
+| **構成** | 1 つの AKS クラスタに 1 つの Application Gateway を使用 |
+| **ネットワーク** | Azure CNI Overlay を使用（IP アドレス節約） |
+| **配置** | AKS と App GW は同一 VNet 内に配置 |
+| **セキュリティ** | インターネット向けアプリには WAF を有効化 |
+| **可用性** | 複数の Pod レプリカを使用 |
+| **監視** | Application Gateway の Activity Log を監視 |
+| **IaC** | Terraform/Bicep で設定を管理 |
 
 ### 非推奨事項
 
-| 項目                                   | 理由                       |
-| -------------------------------------- | -------------------------- |
-| 複数 AKS で 1 つの App GW を共有       | 構成の競合が発生する可能性 |
-| App GW v1 SKU                          | AGIC 非対応                |
-| 大きすぎるサブネット（CNI Overlay 時） | /24 より大きいと問題発生   |
-| Kubenet + Route Table 未設定           | Pod への通信が失敗         |
+| 項目 | 理由 |
+| --- | --- |
+| 複数 AKS で 1 つの App GW を共有 | 構成の競合が発生する可能性 |
+| App GW v1 SKU | AGIC 非対応 |
+| 大きすぎるサブネット（CNI Overlay 時） | /24 より大きいと問題発生 |
+| Kubenet + Route Table 未設定 | Pod への通信が失敗 |
 
 ---
 
@@ -854,19 +840,19 @@ mindmap
 
 ### 公式ドキュメント
 
-| トピック                 | URL                                                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------------------- |
-| AGIC 概要                | https://learn.microsoft.com/azure/application-gateway/ingress-controller-overview                       |
-| 新規クラスタでの有効化   | https://learn.microsoft.com/azure/application-gateway/tutorial-ingress-controller-add-on-new            |
-| 既存クラスタでの有効化   | https://learn.microsoft.com/azure/application-gateway/tutorial-ingress-controller-add-on-existing       |
-| Annotations リファレンス | https://learn.microsoft.com/azure/application-gateway/ingress-controller-annotations                    |
-| トラブルシューティング   | https://learn.microsoft.com/azure/application-gateway/ingress-controller-troubleshoot                   |
-| HTTP/HTTPS 公開          | https://learn.microsoft.com/azure/application-gateway/ingress-controller-expose-service-over-http-https |
+| トピック | URL |
+| --- | --- |
+| AGIC 概要 | https://learn.microsoft.com/azure/application-gateway/ingress-controller-overview |
+| 新規クラスタでの有効化 | https://learn.microsoft.com/azure/application-gateway/tutorial-ingress-controller-add-on-new |
+| 既存クラスタでの有効化 | https://learn.microsoft.com/azure/application-gateway/tutorial-ingress-controller-add-on-existing |
+| Annotations リファレンス | https://learn.microsoft.com/azure/application-gateway/ingress-controller-annotations |
+| トラブルシューティング | https://learn.microsoft.com/azure/application-gateway/ingress-controller-troubleshoot |
+| HTTP/HTTPS 公開 | https://learn.microsoft.com/azure/application-gateway/ingress-controller-expose-service-over-http-https |
 
 ### 関連ドキュメント
 
-| トピック                                     | URL                                                                           |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| AKS ネットワーク概要                         | https://learn.microsoft.com/azure/aks/concepts-network                        |
-| Azure CNI Overlay                            | https://learn.microsoft.com/azure/aks/concepts-network-azure-cni-overlay      |
+| トピック | URL |
+| --- | --- |
+| AKS ネットワーク概要 | https://learn.microsoft.com/azure/aks/concepts-network |
+| Azure CNI Overlay | https://learn.microsoft.com/azure/aks/concepts-network-azure-cni-overlay |
 | Application Gateway for Containers（次世代） | https://learn.microsoft.com/azure/application-gateway/for-containers/overview |

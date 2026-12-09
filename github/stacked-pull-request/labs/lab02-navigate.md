@@ -161,30 +161,30 @@ gh stack checkout feat/task-api && git branch --show-current
 
 ## つまずきポイント
 
-| 症状                                            | 原因と対処                                                                              |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `up` で「これ以上上がない」                     | すでに最上層。`gh stack view` で現在地を確認                                            |
+| 症状 | 原因と対処 |
+| --- | --- |
+| `up` で「これ以上上がない」 | すでに最上層。`gh stack view` で現在地を確認 |
 | `checkout` で exit 6（Disambiguation required） | 指定が曖昧。ブランチ名が複数スタックに存在するなど。PR 番号か stack number で指定し直す |
-| `checkout` で exit 2                            | そのスタック / PR が見つからない。番号や URL を確認                                     |
-| 移動しようとして「作業ツリーが汚い」と言われる  | 未コミットの変更がある。`git stash` するかコミットしてから移動                          |
+| `checkout` で exit 2 | そのスタック / PR が見つからない。番号や URL を確認 |
+| 移動しようとして「作業ツリーが汚い」と言われる | 未コミットの変更がある。`git stash` するかコミットしてから移動 |
 
 ---
 
 ## 振り返り課題
 
 1. `gh stack trunk` と `git switch main` の違いは何か。
-2. 同僚から `https://github.com/acme/app/pull/318` のレビューを頼まれた。
+1. 同僚から `https://github.com/acme/app/pull/318` のレビューを頼まれた。
    このスタックの下の層も含めてローカルで動かしたい。最短のコマンドは。
-3. 7 層のスタックで、最上層から 4 層目に移動する方法を 3 通り挙げよ。
+1. 7 層のスタックで、最上層から 4 層目に移動する方法を 3 通り挙げよ。
 
 <details>
 <summary>解答</summary>
 
 1. どちらも `main` に移動するが、`gh stack trunk` はスタックの文脈を保ったまま移動する。
    直後に `gh stack up` / `bottom` でスタックに復帰できる。
-2. `gh stack checkout https://github.com/acme/app/pull/318`
+1. `gh stack checkout https://github.com/acme/app/pull/318`
    （必要なブランチ群が fetch され、スタックとして追跡される）
-3. `gh stack down 3` / `gh stack bottom` してから `gh stack up 3` / `gh stack switch` で対話選択。
+1. `gh stack down 3` / `gh stack bottom` してから `gh stack up 3` / `gh stack switch` で対話選択。
    （層のブランチ名が分かっていれば `gh stack checkout <branch>` でもよい）
 
 </details>

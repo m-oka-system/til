@@ -7,29 +7,15 @@
 
 ---
 
-## 目次
-
-1. [STEP 0: 前提条件](#step-0-前提条件)
-2. [STEP 1: Terragrunt の基本概念](#step-1-terragrunt-の基本概念)
-3. [STEP 2: Before/After 構成比較](#step-2-beforeafter-構成比較)
-4. [STEP 3: root.hcl の作成（重複排除の核心）](#step-3-roothcl-の作成重複排除の核心)
-5. [STEP 4: 環境別 terragrunt.hcl の作成](#step-4-環境別-terragrunthcl-の作成)
-6. [STEP 5: 依存関係の管理（dependency）](#step-5-依存関係の管理dependency)
-7. [STEP 6: 主要コマンド](#step-6-主要コマンド)
-8. [STEP 7: Tips & トラブルシューティング](#step-7-tips--トラブルシューティング)
-9. [参考リンク](#参考リンク)
-
----
-
 ## STEP 0: 前提条件
 
 ### 必要ツール
 
-| ツール         | バージョン | 用途                     |
-| -------------- | ---------- | ------------------------ |
-| **Terragrunt** | v0.99.4    | Terraform ラッパー       |
-| **Terraform**  | >= 1.9     | IaC エンジン             |
-| **Azure CLI**  | 最新       | Azure 認証・リソース操作 |
+| ツール | バージョン | 用途 |
+| --- | --- | --- |
+| **Terragrunt** | v0.99.4 | Terraform ラッパー |
+| **Terraform** | >= 1.9 | IaC エンジン |
+| **Azure CLI** | 最新 | Azure 認証・リソース操作 |
 
 ### Azure Storage Account の事前作成
 
@@ -93,13 +79,13 @@ Terragrunt は [Gruntwork](https://gruntwork.io/) が開発する **Terraform �
 
 Terragrunt を導入すると、従来 main.tf に複数の `module` ブロックをまとめて書いていた構成が、**モジュールごとに独立したディレクトリ + state** に分割される。これにより以下のメリットが得られる。
 
-| 観点                   | main.tf 方式（単一 state）     | Terragrunt（state 分割）            |
-| ---------------------- | ------------------------------ | ----------------------------------- |
-| **plan/apply の範囲**  | 全リソースに走る               | 変更したモジュールだけ              |
-| **apply 失敗時の影響** | state 全体が中途半端になりうる | 該当モジュールだけ対処              |
-| **state ロック**       | 誰かが plan 中は全員ブロック   | モジュールごとに独立                |
-| **依存関係**           | Terraform が暗黙的に推論       | `dependency` ブロックで明示的に宣言 |
-| **CI/CD の実行時間**   | リソース数に比例して増加       | 並列実行 + 変更モジュールだけ実行   |
+| 観点 | main.tf 方式（単一 state） | Terragrunt（state 分割） |
+| --- | --- | --- |
+| **plan/apply の範囲** | 全リソースに走る | 変更したモジュールだけ |
+| **apply 失敗時の影響** | state 全体が中途半端になりうる | 該当モジュールだけ対処 |
+| **state ロック** | 誰かが plan 中は全員ブロック | モジュールごとに独立 |
+| **依存関係** | Terraform が暗黙的に推論 | `dependency` ブロックで明示的に宣言 |
+| **CI/CD の実行時間** | リソース数に比例して増加 | 並列実行 + 変更モジュールだけ実行 |
 
 小規模プロジェクトでは main.tf 方式で十分だが、**リソース数が増える・チームが大きくなる・CI/CD の実行時間が気になる** 段階で Terragrunt の state 分割が効いてくる。
 
@@ -107,7 +93,7 @@ Terragrunt を導入すると、従来 main.tf に複数の `module` ブロッ�
 
 典型的な Terraform プロジェクトでは、環境ごとに同じ設定ファイルがコピーされている。
 
-```
+```text
 azure-terraform-modules/
 ├── envs/
 │   ├── dev/
@@ -136,25 +122,25 @@ backend.tf は state ファイルのキーだけが異なり、providers.tf と 
 
 ### 5 つの核心概念
 
-| 概念               | 役割                                   | 解決する問題                         |
-| ------------------ | -------------------------------------- | ------------------------------------ |
-| **`remote_state`** | backend.tf を自動生成                  | 環境ごとの backend 設定の重複        |
-| **`generate`**     | 任意の .tf ファイルを自動生成          | providers.tf / terraform.tf の重複   |
-| **`include`**      | 親の設定ファイル（root.hcl）を取り込む | 設定の継承                           |
-| **`inputs`**       | Terraform 変数に値を渡す               | 環境固有の値の注入                   |
-| **`dependency`**   | モジュール間の依存関係を定義           | 依存する output の参照・実行順序制御 |
+| 概念 | 役割 | 解決する問題 |
+| --- | --- | --- |
+| **`remote_state`** | backend.tf を自動生成 | 環境ごとの backend 設定の重複 |
+| **`generate`** | 任意の .tf ファイルを自動生成 | providers.tf / terraform.tf の重複 |
+| **`include`** | 親の設定ファイル（root.hcl）を取り込む | 設定の継承 |
+| **`inputs`** | Terraform 変数に値を渡す | 環境固有の値の注入 |
+| **`dependency`** | モジュール間の依存関係を定義 | 依存する output の参照・実行順序制御 |
 
 ### v0.99.4 固有の注意点
 
 v0.99.x では従来バージョン（v0.85 以前）から以下の変更がある。
 
-| 項目                       | 旧（v0.85 以前）                | 新（v0.99.x）                        |
-| -------------------------- | ------------------------------- | ------------------------------------ |
-| **Root 設定ファイル名**    | `terragrunt.hcl`                | **`root.hcl`**（推奨）               |
-| **include の検索**         | `find_in_parent_folders()`      | `find_in_parent_folders("root.hcl")` |
-| **環境変数プレフィックス** | `TERRAGRUNT_*`                  | **`TG_*`**                           |
-| **全モジュール実行**       | `terragrunt run-all plan`       | `terragrunt run --all plan`          |
-| **依存グラフ表示**         | `terragrunt graph-dependencies` | `terragrunt dag graph`               |
+| 項目 | 旧（v0.85 以前） | 新（v0.99.x） |
+| --- | --- | --- |
+| **Root 設定ファイル名** | `terragrunt.hcl` | **`root.hcl`**（推奨） |
+| **include の検索** | `find_in_parent_folders()` | `find_in_parent_folders("root.hcl")` |
+| **環境変数プレフィックス** | `TERRAGRUNT_*` | **`TG_*`** |
+| **全モジュール実行** | `terragrunt run-all plan` | `terragrunt run --all plan` |
+| **依存グラフ表示** | `terragrunt graph-dependencies` | `terragrunt dag graph` |
 
 > v0.99.x でも旧パターンは警告付きで動作するが、Terragrunt 2.0 で廃止予定のため最初から新しい記法を使うことを推奨する。
 
@@ -164,7 +150,7 @@ v0.99.x では従来バージョン（v0.85 以前）から以下の変更があ
 
 ### Before: 重複だらけの Terraform 構成
 
-```
+```text
 azure-terraform-modules/
 ├── envs/
 │   ├── dev/
@@ -208,7 +194,7 @@ terraform {
 
 ディレクトリ数が多いと感じる場合は、Terraform モジュール側を統合すればよい。粒度は **Terragrunt ではなくモジュール設計** で決まる。
 
-```
+```text
 # モジュールを統合すれば Terragrunt 側のディレクトリも減る
 modules/
 ├── vnet/            ┐
@@ -220,7 +206,7 @@ dev/
     └── terragrunt.hcl
 ```
 
-```
+```text
 azure-terraform-modules/
 ├── root.hcl                    ← backend / provider / versions を一元管理
 │
@@ -246,22 +232,22 @@ azure-terraform-modules/
 
 #### 重複ファイル（root.hcl に集約）
 
-| Before（重複ファイル）    | After（集約先）                              | 仕組み                                               |
-| ------------------------- | -------------------------------------------- | ---------------------------------------------------- |
-| `envs/*/backend.tf` × 3   | `root.hcl` の `remote_state` ブロック        | 環境ごとに `.terragrunt-cache/backend.tf` を自動生成 |
-| `envs/*/providers.tf` × 3 | `root.hcl` の `generate "provider"` ブロック | `.terragrunt-cache/provider.tf` を自動生成           |
-| `envs/*/terraform.tf` × 3 | `root.hcl` の `generate "versions"` ブロック | `.terragrunt-cache/versions.tf` を自動生成           |
+| Before（重複ファイル） | After（集約先） | 仕組み |
+| --- | --- | --- |
+| `envs/*/backend.tf` × 3 | `root.hcl` の `remote_state` ブロック | 環境ごとに `.terragrunt-cache/backend.tf` を自動生成 |
+| `envs/*/providers.tf` × 3 | `root.hcl` の `generate "provider"` ブロック | `.terragrunt-cache/provider.tf` を自動生成 |
+| `envs/*/terraform.tf` × 3 | `root.hcl` の `generate "versions"` ブロック | `.terragrunt-cache/versions.tf` を自動生成 |
 
 #### 非重複ファイル（構造自体が変わる）
 
 Terragrunt ではモジュールを `terraform { source = ... }` で直接参照するため、環境側の構成が大きく簡素化される。
 
-| Before                                     | After                                    | 理由                                                                                                                                   |
-| ------------------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `envs/*/main.tf`                           | **不要**                                 | `terraform { source = "..." }` でモジュールを直接参照するため、環境側の `module "xxx" {}` 呼び出しが不要になる                         |
+| Before | After | 理由 |
+| --- | --- | --- |
+| `envs/*/main.tf` | **不要** | `terraform { source = "..." }` でモジュールを直接参照するため、環境側の `module "xxx" {}` 呼び出しが不要になる |
 | `envs/*/variables.tf` + `terraform.tfvars` | 各 `terragrunt.hcl` の `inputs` ブロック | 環境側の中継用 `variable` 宣言は不要になる。型定義はモジュール側の `variables.tf` に残り、`inputs` → `TF_VAR_*` 経由で型チェックされる |
-| `envs/*/locals.tf`                         | 各 `terragrunt.hcl` の `locals` ブロック | 必要に応じて移行。環境ごとの計算ロジックを記述                                                                                         |
-| `envs/*/outputs.tf`                        | **不要**                                 | モジュール側の `outputs.tf` がそのまま使われる。`dependency` ブロックで他モジュールから参照可能                                        |
+| `envs/*/locals.tf` | 各 `terragrunt.hcl` の `locals` ブロック | 必要に応じて移行。環境ごとの計算ロジックを記述 |
+| `envs/*/outputs.tf` | **不要** | モジュール側の `outputs.tf` がそのまま使われる。`dependency` ブロックで他モジュールから参照可能 |
 
 ---
 
@@ -335,23 +321,23 @@ generate "versions" {
 
 `path_relative_to_include()` は、**include 元の root.hcl から見た、呼び出し元 terragrunt.hcl への相対パス** を返す。これにより state ファイルのキーが自動的にディレクトリ構造と一致する。
 
-| terragrunt.hcl の場所            | `path_relative_to_include()` の値 | 生成される state キー               |
-| -------------------------------- | --------------------------------- | ----------------------------------- |
-| `dev/vnet/terragrunt.hcl`        | `dev/vnet`                        | `dev/vnet/terraform.tfstate`        |
-| `dev/key_vault/terragrunt.hcl`   | `dev/key_vault`                   | `dev/key_vault/terraform.tfstate`   |
-| `stg/vnet/terragrunt.hcl`        | `stg/vnet`                        | `stg/vnet/terraform.tfstate`        |
-| `prd/app_service/terragrunt.hcl` | `prd/app_service`                 | `prd/app_service/terraform.tfstate` |
+| terragrunt.hcl の場所 | `path_relative_to_include()` の値 | 生成される state キー |
+| --- | --- | --- |
+| `dev/vnet/terragrunt.hcl` | `dev/vnet` | `dev/vnet/terraform.tfstate` |
+| `dev/key_vault/terragrunt.hcl` | `dev/key_vault` | `dev/key_vault/terraform.tfstate` |
+| `stg/vnet/terragrunt.hcl` | `stg/vnet` | `stg/vnet/terraform.tfstate` |
+| `prd/app_service/terragrunt.hcl` | `prd/app_service` | `prd/app_service/terraform.tfstate` |
 
 ### if_exists = "overwrite_terragrunt" の挙動
 
 `generate` ブロックの `if_exists` オプションは、生成先に既にファイルが存在する場合の動作を制御する。
 
-| オプション                 | 動作                                                                              |
-| -------------------------- | --------------------------------------------------------------------------------- |
+| オプション | 動作 |
+| --- | --- |
 | **`overwrite_terragrunt`** | Terragrunt が生成したファイルのみ上書き。手動作成ファイルは保護される（**推奨**） |
-| `overwrite`                | 常に上書き（手動ファイルも上書きされる）                                          |
-| `skip`                     | 既存ファイルがあればスキップ                                                      |
-| `error`                    | 既存ファイルがあればエラー終了                                                    |
+| `overwrite` | 常に上書き（手動ファイルも上書きされる） |
+| `skip` | 既存ファイルがあればスキップ |
+| `error` | 既存ファイルがあればエラー終了 |
 
 `overwrite_terragrunt` は生成ファイルの先頭に特殊コメント（`# Generated by Terragrunt`）を挿入し、次回実行時にこのコメントがあるファイルだけを上書きする。手動で作成・編集したファイルを誤って上書きするリスクがないため、最も安全な選択肢である。
 
@@ -459,7 +445,7 @@ inputs = {
 
 Terragrunt は実行時に `.terragrunt-cache/` ディレクトリを作成し、その中に Terraform のソースコードと生成ファイルをコピーして実行する。
 
-```
+```text
 dev/vnet/
 ├── terragrunt.hcl                 ← 自分で作成するファイル
 └── .terragrunt-cache/
@@ -523,13 +509,13 @@ dependency "vnet" {
 }
 ```
 
-| 属性                                          | 説明                                                   |
-| --------------------------------------------- | ------------------------------------------------------ |
-| **`config_path`**                             | 依存先の terragrunt.hcl への相対パス                   |
-| **`mock_outputs`**                            | 依存先が未 apply 時に使うプレースホルダー値            |
-| **`mock_outputs_allowed_terraform_commands`** | モック値の使用を許可するコマンドのリスト               |
-| `skip_outputs`                                | `true` にすると常にモック値を使用                      |
-| `mock_outputs_merge_strategy_with_state`      | `no_merge` または `shallow`。既存 state とのマージ戦略 |
+| 属性 | 説明 |
+| --- | --- |
+| **`config_path`** | 依存先の terragrunt.hcl への相対パス |
+| **`mock_outputs`** | 依存先が未 apply 時に使うプレースホルダー値 |
+| **`mock_outputs_allowed_terraform_commands`** | モック値の使用を許可するコマンドのリスト |
+| `skip_outputs` | `true` にすると常にモック値を使用 |
+| `mock_outputs_merge_strategy_with_state` | `no_merge` または `shallow`。既存 state とのマージ戦略 |
 
 ### dependency outputs のアクセス方法
 
@@ -565,7 +551,7 @@ graph LR
 `terragrunt run --all apply` を実行すると、Terragrunt はこの依存グラフに従って以下の順序で apply する:
 
 1. `vnet` と `key_vault` を **並列** で apply
-2. 両方が完了したら `app_service` を apply
+1. 両方が完了したら `app_service` を apply
 
 ---
 
@@ -614,24 +600,24 @@ terragrunt dag graph | dot -Tpng > dependency-graph.png
 
 ### 旧 → 新コマンド対応表
 
-| 旧コマンド（v0.85 以前）        | 新コマンド（v0.99.x）        | 備考                              |
-| ------------------------------- | ---------------------------- | --------------------------------- |
-| `terragrunt plan`               | `terragrunt run -- plan`     | 省略形 `terragrunt plan` も利用可 |
-| `terragrunt run-all plan`       | `terragrunt run --all plan`  | ハイフン → フラグ                 |
-| `terragrunt run-all apply`      | `terragrunt run --all apply` |                                   |
-| `terragrunt graph-dependencies` | `terragrunt dag graph`       | サブコマンド体系に変更            |
-| `terragrunt validate-inputs`    | `terragrunt validate-inputs` | 変更なし                          |
+| 旧コマンド（v0.85 以前） | 新コマンド（v0.99.x） | 備考 |
+| --- | --- | --- |
+| `terragrunt plan` | `terragrunt run -- plan` | 省略形 `terragrunt plan` も利用可 |
+| `terragrunt run-all plan` | `terragrunt run --all plan` | ハイフン → フラグ |
+| `terragrunt run-all apply` | `terragrunt run --all apply` | |
+| `terragrunt graph-dependencies` | `terragrunt dag graph` | サブコマンド体系に変更 |
+| `terragrunt validate-inputs` | `terragrunt validate-inputs` | 変更なし |
 
 ### 旧 → 新環境変数対応表
 
-| 旧環境変数                   | 新環境変数           | 説明                                      |
-| ---------------------------- | -------------------- | ----------------------------------------- |
-| `TERRAGRUNT_LOG_LEVEL`       | `TG_LOG_LEVEL`       | ログレベル（error/warn/info/debug/trace） |
-| `TERRAGRUNT_NON_INTERACTIVE` | `TG_NON_INTERACTIVE` | 対話プロンプトを自動承認                  |
-| `TERRAGRUNT_WORKING_DIR`     | `TG_WORKING_DIR`     | 作業ディレクトリ指定                      |
-| `TERRAGRUNT_NO_COLOR`        | `TG_NO_COLOR`        | カラー出力を無効化                        |
-| —                            | `TG_STRICT_MODE`     | 厳格モード有効化                          |
-| —                            | `TG_LOG_FORMAT`      | ログ出力フォーマット                      |
+| 旧環境変数 | 新環境変数 | 説明 |
+| --- | --- | --- |
+| `TERRAGRUNT_LOG_LEVEL` | `TG_LOG_LEVEL` | ログレベル（error/warn/info/debug/trace） |
+| `TERRAGRUNT_NON_INTERACTIVE` | `TG_NON_INTERACTIVE` | 対話プロンプトを自動承認 |
+| `TERRAGRUNT_WORKING_DIR` | `TG_WORKING_DIR` | 作業ディレクトリ指定 |
+| `TERRAGRUNT_NO_COLOR` | `TG_NO_COLOR` | カラー出力を無効化 |
+| — | `TG_STRICT_MODE` | 厳格モード有効化 |
+| — | `TG_LOG_FORMAT` | ログ出力フォーマット |
 
 ---
 
@@ -690,12 +676,12 @@ export ARM_SUBSCRIPTION_ID="your-subscription-id"
 
 ### if_exists オプション比較表
 
-| オプション                 | 既存ファイルがない | Terragrunt 生成ファイルがある | 手動ファイルがある |
-| -------------------------- | ------------------ | ----------------------------- | ------------------ |
-| **`overwrite_terragrunt`** | 生成する           | 上書きする                    | **保護する**       |
-| `overwrite`                | 生成する           | 上書きする                    | 上書きする         |
-| `skip`                     | 生成する           | スキップする                  | スキップする       |
-| `error`                    | 生成する           | エラー                        | エラー             |
+| オプション | 既存ファイルがない | Terragrunt 生成ファイルがある | 手動ファイルがある |
+| --- | --- | --- | --- |
+| **`overwrite_terragrunt`** | 生成する | 上書きする | **保護する** |
+| `overwrite` | 生成する | 上書きする | 上書きする |
+| `skip` | 生成する | スキップする | スキップする |
+| `error` | 生成する | エラー | エラー |
 
 ### run --all の注意点
 
@@ -753,12 +739,12 @@ jobs:
 
 #### State 分割が CI/CD にもたらすメリット
 
-| 観点                 | 単一 state               | 分割 state（Terragrunt）       |
-| -------------------- | ------------------------ | ------------------------------ |
-| **影響範囲**         | 全リソースに plan が走る | 変更したモジュールだけ実行可能 |
-| **並列実行**         | 不可                     | 依存のないモジュールは並列     |
-| **state ロック競合** | 1 つの lock に集中       | モジュールごとに独立           |
-| **障害時の復旧**     | 全体が巻き込まれる       | 該当モジュールだけ対処         |
+| 観点 | 単一 state | 分割 state（Terragrunt） |
+| --- | --- | --- |
+| **影響範囲** | 全リソースに plan が走る | 変更したモジュールだけ実行可能 |
+| **並列実行** | 不可 | 依存のないモジュールは並列 |
+| **state ロック競合** | 1 つの lock に集中 | モジュールごとに独立 |
+| **障害時の復旧** | 全体が巻き込まれる | 該当モジュールだけ対処 |
 
 `--filter-affected` を使うと、git diff から変更があったモジュールだけ実行でき、CI の時間を短縮できる。
 

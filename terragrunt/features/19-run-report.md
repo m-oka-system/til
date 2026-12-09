@@ -11,7 +11,7 @@
 `run --all` などのキューベース操作では、完了後に自動的にハイレベルサマリーが表示されます:
 
 | 項目 | 説明 |
-|------|------|
+| --- | --- |
 | Duration | 総実行時間 |
 | Units | 処理されたユニット数 |
 | Succeeded | 成功したユニット数 |
@@ -52,7 +52,7 @@ terragrunt run --all plan --report-file report.json --report-format json
 ### レポートのフィールド
 
 | フィールド | 説明 |
-|-----------|------|
+| --- | --- |
 | Name | ユニット名 |
 | Started | 開始タイムスタンプ |
 | Ended | 終了タイムスタンプ |
@@ -63,7 +63,7 @@ terragrunt run --all plan --report-file report.json --report-format json
 ## 結果カテゴリ
 
 | Result | 説明 |
-|--------|------|
+| --- | --- |
 | `Succeeded` | 正常に実行完了 |
 | `Failed` | エラーが発生 |
 | `Excluded` | 実行から除外 |
@@ -72,7 +72,7 @@ terragrunt run --all plan --report-file report.json --report-format json
 ## Reason の詳細
 
 | Result | Reason | 説明 |
-|--------|--------|------|
+| --- | --- | --- |
 | Succeeded | *(空文字)* | 通常の成功 |
 | Succeeded | `retry succeeded` | リトライ後に復旧 |
 | Succeeded | `error ignored` | 失敗が抑制された |

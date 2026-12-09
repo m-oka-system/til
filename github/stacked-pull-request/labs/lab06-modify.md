@@ -62,7 +62,7 @@ gh stack view
 
 現在のスタック:
 
-```
+```text
 docs/setup-guide      ← 最上層。マージは最後になる
 feat/task-api
 feat/task-store
@@ -88,7 +88,7 @@ gh stack modify
 
 目標の構造:
 
-```
+```text
 feat/task-api
 feat/task-store
 feat/task-model
@@ -208,7 +208,7 @@ gh stack view
 
 現在のスタック:
 
-```
+```text
 feat/task-api
 feat/task-store
 feat/task-errors      ← 挿入された
@@ -281,22 +281,22 @@ gh stack unstack --local       # ローカル追跡だけ外し、GitHub 上の�
 
 ## つまずきポイント
 
-| 症状                                      | 原因と対処                                                    |
-| ----------------------------------------- | ------------------------------------------------------------- |
-| exit 10（Modify session interrupted）     | `modify` が中断された。`--continue` か `--abort` で決着させる |
-| 並べ替え後にビルドが壊れる                | 依存の順序を無視して並べた。依存される側が下に来る必要がある  |
-| `modify` 後に PR の base が古いまま       | `gh stack submit` を実行していない                            |
-| exit 8（Stack locked by another process） | 別プロセスが同じスタックを操作中。終了を待つ                  |
-| 対話エディタが意図しないもので開く        | `GIT_EDITOR` / `EDITOR` を設定する（例: `export EDITOR=vim`） |
+| 症状 | 原因と対処 |
+| --- | --- |
+| exit 10（Modify session interrupted） | `modify` が中断された。`--continue` か `--abort` で決着させる |
+| 並べ替え後にビルドが壊れる | 依存の順序を無視して並べた。依存される側が下に来る必要がある |
+| `modify` 後に PR の base が古いまま | `gh stack submit` を実行していない |
+| exit 8（Stack locked by another process） | 別プロセスが同じスタックを操作中。終了を待つ |
+| 対話エディタが意図しないもので開く | `GIT_EDITOR` / `EDITOR` を設定する（例: `export EDITOR=vim`） |
 
 ---
 
 ## 振り返り課題
 
 1. Web UI だけで運用しているメンバーが、スタックの並べ替えを頼まれた。何ができるか。
-2. 「依存のない独立した変更」をスタックに含めるとき、どの位置に置くのが有利か。理由も。
-3. `gh stack unstack` と PR を close することの違いは。
-4. `modify` で層を削除すると、その層のコミットはどうなるか。
+1. 「依存のない独立した変更」をスタックに含めるとき、どの位置に置くのが有利か。理由も。
+1. `gh stack unstack` と PR を close することの違いは。
+1. `modify` で層を削除すると、その層のコミットはどうなるか。
 
 <details>
 <summary>解答</summary>
@@ -304,11 +304,11 @@ gh stack unstack --local       # ローカル追跡だけ外し、GitHub 上の�
 1. できない。並べ替えは `gh stack` 拡張が必須で Web UI に相当機能がない。
    拡張をインストールするか、CLI を使えるメンバーに依頼する。
    （だからこそ、CLI を使わないチームは**スタックの順序を最初に慎重に決める**必要がある）
-2. **最下層**。独立していれば先にマージでき、上層のレビューを待たずに着地する。
+1. **最下層**。独立していれば先にマージでき、上層のレビューを待たずに着地する。
    逆に最上層に置くと、依存もないのに全層のマージを待つことになる。
-3. `unstack` はスタックのリンクを解除するだけで、PR もブランチも open のまま残る。
+1. `unstack` はスタックのリンクを解除するだけで、PR もブランチも open のまま残る。
    close は PR そのものを閉じる。両者は別の操作。
-4. スタックから外れる。ブランチとコミット自体は残るが、スタックの連なりからは切り離される。
+1. スタックから外れる。ブランチとコミット自体は残るが、スタックの連なりからは切り離される。
    完全に消したいなら別途ブランチを削除する。
 
 </details>

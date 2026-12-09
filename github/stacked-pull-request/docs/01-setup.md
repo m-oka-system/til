@@ -6,12 +6,12 @@
 
 ## 1. 必要なもの
 
-| ツール            | 必要バージョン                          | 確認コマンド     |
-| ----------------- | --------------------------------------- | ---------------- |
-| GitHub CLI        | **2.90.0 以上を推奨**（最低 2.0）       | `gh --version`   |
-| Git               | **2.28 以上**                           | `git --version`  |
-| Node.js           | **20 以上**（`node --test` を使うため） | `node --version` |
-| GitHub アカウント | push できるリポジトリを作れること       | `gh auth status` |
+| ツール | 必要バージョン | 確認コマンド |
+| --- | --- | --- |
+| GitHub CLI | **2.90.0 以上を推奨**（最低 2.0） | `gh --version` |
+| Git | **2.28 以上** | `git --version` |
+| Node.js | **20 以上**（`node --test` を使うため） | `node --version` |
+| GitHub アカウント | push できるリポジトリを作れること | `gh auth status` |
 
 > [!NOTE]
 >
@@ -19,6 +19,8 @@
 > Lab 05 の確認ポイントと Lab 09 の CI が `node --test` に依存しており、
 > **Lab 09 のワークフローは `node-version: '22'` を指定します。**
 > 手元も 20 以上（できれば 22）に揃えておくと、CI との差で悩まずに済みます。
+
+<!-- 2 つのアラートを別ブロックとして保つための区切り (MD028) -->
 
 > [!NOTE]
 >
@@ -132,11 +134,11 @@ gh skill install github/gh-stack
 gh skill install github/gh-stack gh-stack --agent claude-code --scope user
 ```
 
-| フラグ    | 既定値           | 説明                                                                          |
-| --------- | ---------------- | ----------------------------------------------------------------------------- |
-| `--agent` | `github-copilot` | 導入先エージェント。`claude-code` / `cursor` / `codex` / `gemini-cli` ほか    |
-| `--scope` | `project`        | `project` はカレントリポジトリ配下、`user` はホーム配下（全プロジェクト共通） |
-| `--pin`   | —                | タグや commit SHA を指定して固定する                                          |
+| フラグ | 既定値 | 説明 |
+| --- | --- | --- |
+| `--agent` | `github-copilot` | 導入先エージェント。`claude-code` / `cursor` / `codex` / `gemini-cli` ほか |
+| `--scope` | `project` | `project` はカレントリポジトリ配下、`user` はホーム配下（全プロジェクト共通） |
+| `--pin` | — | タグや commit SHA を指定して固定する |
 
 バージョン指定がない場合は「最新のタグ付きリリース → 既定ブランチ HEAD」の順に解決されます。
 
@@ -151,8 +153,8 @@ gh skill install github/gh-stack gh-stack --agent claude-code --scope user
 gh skill list
 ```
 
-```
-gh-stack	claude-code	user	github/gh-stack
+```text
+gh-stack  claude-code  user  github/gh-stack
 ```
 
 `--agent claude-code --scope user` で入れた場合、実体は `~/.claude/skills/gh-stack/SKILL.md` です。
@@ -214,6 +216,8 @@ PLAYGROUND_DIR=~/work/sp-lab PLAYGROUND_REPO=my-stack-lab ./scripts/bootstrap-pl
 >
 > `reset-playground.sh` を実行するときも**同じ値**が必要です。値が違うと削除対象を見つけられません。
 
+<!-- 2 つのアラートを別ブロックとして保つための区切り (MD028) -->
+
 > [!WARNING]
 > このスクリプトは `gh repo create` で **GitHub 上に新しいリポジトリを作成**します。
 > 実行前に `gh auth status` でどのアカウントにログインしているか確認してください。
@@ -232,12 +236,12 @@ PLAYGROUND_DIR=~/work/sp-lab PLAYGROUND_REPO=my-stack-lab ./scripts/bootstrap-pl
 必要な条件は次のとおりです。
 
 1. 自分が push できる**新規の**GitHub リポジトリであること（fork ではなく、直接 push できること）
-2. `main` ブランチに最低 1 コミットあること
-3. ローカルに clone 済みで、`origin` がそのリポジトリを指していること
-4. **`src/` と `test/` ディレクトリがあること** — Lab 01 は `cat > src/model.js` から始まり、
+1. `main` ブランチに最低 1 コミットあること
+1. ローカルに clone 済みで、`origin` がそのリポジトリを指していること
+1. **`src/` と `test/` ディレクトリがあること** — Lab 01 は `cat > src/model.js` から始まり、
    ディレクトリが無いと失敗します（`mkdir` する手順はありません）
-5. **`package.json` に `"type": "module"` があること** — 各 Lab は ESM の `import` を使います
-6. **リポジトリの説明に `stacked pull requests hands-on` を含めること**
+1. **`package.json` に `"type": "module"` があること** — 各 Lab は ESM の `import` を使います
+1. **リポジトリの説明に `stacked pull requests hands-on` を含めること**
    — `reset-playground.sh` が「本教材の練習用リポジトリか」を判定するのに使います。
    含めないと削除時に毎回警告が出ます
 
@@ -279,7 +283,7 @@ cd "${PLAYGROUND_DIR:-$HOME/stacked-pr-playground}" && { gh stack view; echo "ex
 
 `bootstrap-playground.sh` は次のファイルを作ります。素朴な Node.js プロジェクトです。
 
-```
+```text
 stacked-pr-playground/
 ├── README.md
 ├── package.json
@@ -291,11 +295,11 @@ stacked-pr-playground/
 
 このあとの Lab で、ここに次の 3 層を積んでいきます。
 
-| 層  | ブランチ          | 追加するもの                                          |
-| --- | ----------------- | ----------------------------------------------------- |
-| 1   | `feat/task-model` | `src/model.js` — Task のデータ構造とバリデーション    |
-| 2   | `feat/task-store` | `src/store.js` — インメモリの永続化層（model に依存） |
-| 3   | `feat/task-api`   | `src/api.js` — HTTP ハンドラ（store に依存）          |
+| 層 | ブランチ | 追加するもの |
+| --- | --- | --- |
+| 1 | `feat/task-model` | `src/model.js` — Task のデータ構造とバリデーション |
+| 2 | `feat/task-store` | `src/store.js` — インメモリの永続化層（model に依存） |
+| 3 | `feat/task-api` | `src/api.js` — HTTP ハンドラ（store に依存） |
 
 **下の層がないと上の層は動かない**という依存関係が、スタックの題材としてちょうどよい構造です。
 

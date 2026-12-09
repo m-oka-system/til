@@ -13,19 +13,19 @@ Run Queue は、`terragrunt.hcl` 内の `dependency` / `dependencies` ブロッ�
 ### 処理フロー
 
 1. **Discovery（検出）** — 作業ディレクトリに基づいて対象ユニットを特定
-2. **Queue Construction（キュー構築）** — コマンド種別に応じてユニットを順序付け
-3. **Execution（実行）** — 並列数制限（`--parallelism`）に従い、依存の完了を待ってから実行
+1. **Queue Construction（キュー構築）** — コマンド種別に応じてユニットを順序付け
+1. **Execution（実行）** — 並列数制限（`--parallelism`）に従い、依存の完了を待ってから実行
 
 ### コマンドによる実行順序の違い
 
 | コマンド | 順序 |
-|---------|------|
+| --- | --- |
 | `plan` / `apply` | 依存先 → 依存元 |
 | `destroy` | 依存元 → 依存先（逆順） |
 
 **例**: A → B → C の依存関係がある場合
 
-```
+```text
 plan/apply:   A(独立) と C(最上流) を同時実行 → B → 残り
 destroy:      A(最下流) を先に実行 → B → C
 ```
@@ -53,7 +53,7 @@ terragrunt run --all --filter './subtree/**' --filter '!./subtree/dependency/**'
 ## 実行順序の制御オプション
 
 | フラグ | 説明 | 注意 |
-|--------|------|------|
+| --- | --- | --- |
 | `--queue-construct-as` | 特定コマンドの順序で構築。例: `terragrunt list --as destroy` | — |
 | `--queue-ignore-dag-order` | DAG 順序を無視して並行実行 | `apply`/`destroy` では危険 |
 | `--queue-ignore-errors` | ユニット失敗時も処理を継続 | ステート不整合の可能性 |

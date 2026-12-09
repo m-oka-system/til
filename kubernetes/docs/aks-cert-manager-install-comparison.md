@@ -27,14 +27,14 @@ CRD は Kubernetes 標準の API 拡張機能です（v1.7 で導入）。Kubern
 
 cert-manager をインストールすると、以下の CRD が登録されます。
 
-| CRD                  | 用途                               |
-| -------------------- | ---------------------------------- |
-| `Certificate`        | 発行する証明書の定義               |
-| `CertificateRequest` | 証明書発行リクエスト               |
-| `Issuer`             | 証明書発行者（名前空間スコープ）   |
-| `ClusterIssuer`      | 証明書発行者（クラスタースコープ） |
-| `Order`              | ACME プロトコルの注文管理          |
-| `Challenge`          | ACME チャレンジの管理              |
+| CRD | 用途 |
+| --- | --- |
+| `Certificate` | 発行する証明書の定義 |
+| `CertificateRequest` | 証明書発行リクエスト |
+| `Issuer` | 証明書発行者（名前空間スコープ） |
+| `ClusterIssuer` | 証明書発行者（クラスタースコープ） |
+| `Order` | ACME プロトコルの注文管理 |
+| `Challenge` | ACME チャレンジの管理 |
 
 CRD は「リソース型の定義（スキーマ）」であり、実際の処理は Controller（cert-manager 本体）が担当します。CRD が登録されていないと Kubernetes は `Certificate` や `ClusterIssuer` を認識できないため、cert-manager 本体より先に、または同時にインストールする必要があります。
 
@@ -78,14 +78,14 @@ helm install \
 
 ## 比較表
 
-| 項目                      | Microsoft ドキュメント                               | cert-manager 公式ドキュメント                                |
-| ------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
-| チャートソース            | `jetstack/cert-manager`（レガシー HTTP repo）        | `oci://quay.io/jetstack/charts/cert-manager`（OCI registry） |
-| バージョン                | v1.17.1                                              | v1.19.2                                                      |
-| CRD インストール          | `kubectl apply` で別途適用 + `installCRDs`（非推奨） | `--set crds.enabled=true`（現行推奨）                        |
-| 名前空間作成              | 手動で `kubectl create namespace`                    | `--create-namespace` フラグで自動作成                        |
-| disable-validation ラベル | あり（不要になった古い手順）                         | なし                                                         |
-| 手順のステップ数          | 6 ステップ                                           | 1 コマンド                                                   |
+| 項目 | Microsoft ドキュメント | cert-manager 公式ドキュメント |
+| --- | --- | --- |
+| チャートソース | `jetstack/cert-manager`（レガシー HTTP repo） | `oci://quay.io/jetstack/charts/cert-manager`（OCI registry） |
+| バージョン | v1.17.1 | v1.19.2 |
+| CRD インストール | `kubectl apply` で別途適用 + `installCRDs`（非推奨） | `--set crds.enabled=true`（現行推奨） |
+| 名前空間作成 | 手動で `kubectl create namespace` | `--create-namespace` フラグで自動作成 |
+| disable-validation ラベル | あり（不要になった古い手順） | なし |
+| 手順のステップ数 | 6 ステップ | 1 コマンド |
 
 ## 問題点の詳細（Microsoft ドキュメント側）
 
@@ -102,7 +102,7 @@ cert-manager v1.15 以降、`installCRDs` は `crds.enabled` + `crds.keep` に�
 Microsoft の手順では以下の 2 つの方法で CRD を管理しています。
 
 1. `kubectl apply -f cert-manager.crds.yaml` で CRD を手動適用
-2. Helm チャートでも CRD をインストール可能（`installCRDs=true`）
+1. Helm チャートでも CRD をインストール可能（`installCRDs=true`）
 
 管理主体が不明確になり、アップグレード時に不整合が生じるリスクがあります。
 

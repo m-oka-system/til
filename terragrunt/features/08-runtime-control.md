@@ -4,11 +4,11 @@
 
 ## 概要
 
-Terragrunt は3つの設定ブロックを組み合わせて、柔軟なランタイム動作管理を提供します:
+Terragrunt は 3 つの設定ブロックを組み合わせて、柔軟なランタイム動作管理を提供します:
 
 1. **Feature Flags** — フィーチャーフラグ
-2. **Error Handling** — エラー制御
-3. **Exclusions** — 除外制御
+1. **Error Handling** — エラー制御
+1. **Exclusions** — 除外制御
 
 ---
 
@@ -66,7 +66,7 @@ errors {
 ```
 
 | パラメータ | 説明 |
-|-----------|------|
+| --- | --- |
 | `retryable_errors` | リトライ対象の正規表現パターンのリスト |
 | `max_attempts` | 最大リトライ回数 |
 | `sleep_interval_sec` | リトライ間の待機秒数 |

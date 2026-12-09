@@ -13,7 +13,7 @@
 
 [Lab 06](lab06-modify.md) 完了。次の構造のスタックが GitHub 上にある。
 
-```
+```text
 feat/task-api
 feat/task-store
 feat/task-errors
@@ -33,11 +33,11 @@ cd "${PLAYGROUND_DIR:-$HOME/stacked-pr-playground}" && gh stack sync && gh stack
 
 ## マージの 3 パターン
 
-| パターン       | やること                                                     | 使いどころ                                   |
-| -------------- | ------------------------------------------------------------ | -------------------------------------------- |
-| **部分マージ** | 承認済みの下層だけマージ。上層は自動で再ターゲット           | レビュー速度が層ごとに違うとき。最も多い     |
-| **一括マージ** | 準備できた最上位の PR をマージ。下の未マージ層もまとめて着地 | 全層の承認が揃ったとき                       |
-| **段階マージ** | 下から 1 層ずつ順に                                          | 各層のデプロイ影響を確認しながら進めたいとき |
+| パターン | やること | 使いどころ |
+| --- | --- | --- |
+| **部分マージ** | 承認済みの下層だけマージ。上層は自動で再ターゲット | レビュー速度が層ごとに違うとき。最も多い |
+| **一括マージ** | 準備できた最上位の PR をマージ。下の未マージ層もまとめて着地 | 全層の承認が揃ったとき |
+| **段階マージ** | 下から 1 層ずつ順に | 各層のデプロイ影響を確認しながら進めたいとき |
 
 **共通ルール: マージは常に下から上へ。** 上層を先にマージすることはできません。
 
@@ -56,12 +56,12 @@ gh pr list --json number,title,baseRefName,headRefName --jq '.[] | "\(.number)\t
 
 出力例:
 
-```
-3	feat/task-api	→ feat/task-store
-2	feat/task-store	→ feat/task-errors
-5	feat/task-errors	→ feat/task-model
-1	feat/task-model	→ docs/setup-guide
-4	docs/setup-guide	→ main
+```text
+3  feat/task-api     → feat/task-store
+2  feat/task-store   → feat/task-errors
+5  feat/task-errors  → feat/task-model
+1  feat/task-model   → docs/setup-guide
+4  docs/setup-guide  → main
 ```
 
 > [!NOTE]
@@ -83,7 +83,7 @@ gh stack merge --squash     # 引数なし = 現在のスタック。ウィザ�
 > **数字を直接渡すときは注意してください。** 引数は `[<stack-number> | <pr-number>]` で、
 > **数字だけを渡すと先にスタック番号として解釈されます。**
 >
-> ```
+> ```text
 > A bare number is treated first as a stack number, then as a pull request number.
 > （gh stack merge --help）
 > ```
@@ -95,17 +95,17 @@ gh stack merge --squash     # 引数なし = 現在のスタック。ウィザ�
 
 ### `gh stack merge` の指定方法とフラグ
 
-```
+```text
 gh stack merge [<stack-number> | <pr-number>] [flags]
 ```
 
-| フラグ                    | 意味                                 |
-| ------------------------- | ------------------------------------ |
+| フラグ | 意味 |
+| --- | --- |
 | `--merge-method <method>` | `merge` / `squash` / `rebase` を指定 |
-| `--merge`                 | `--merge-method merge` の短縮        |
-| `--squash`                | `--merge-method squash` の短縮       |
-| `--rebase`                | `--merge-method rebase` の短縮       |
-| `-y, --yes`               | 確認プロンプトなしでマージ           |
+| `--merge` | `--merge-method merge` の短縮 |
+| `--squash` | `--merge-method squash` の短縮 |
+| `--rebase` | `--merge-method rebase` の短縮 |
+| `-y, --yes` | 確認プロンプトなしでマージ |
 
 ### 対話ウィザードの使い方
 
@@ -113,8 +113,8 @@ gh stack merge [<stack-number> | <pr-number>] [flags]
 
 1. **どこまでマージするか** — スタックの層が一覧で並びます。カーソルで選んで確定します。
    **選んだ層より下はすべて含まれます。** 部分マージはこの仕組みで行います
-2. **マージ方式** — `--squash` のようにコマンドラインで指定済みの場合、この段は表示されないことがあります
-3. **確認** — 実行前の最終確認
+1. **マージ方式** — `--squash` のようにコマンドラインで指定済みの場合、この段は表示されないことがあります
+1. **確認** — 実行前の最終確認
 
 Step 1 では**最下層**（`docs/setup-guide`）を、Step 4 では **`feat/task-store`** を選びます。
 選択を誤ると意図より上まで着地し、以降の Step が成立しなくなります。**確定する前に選択位置を必ず確認してください。**
@@ -124,7 +124,7 @@ Step 1 では**最下層**（`docs/setup-guide`）を、Step 4 では **`feat/ta
 > **TTY のない環境ではウィザードが出ません。** VS Code のタスク、スクリプト経由、
 > AI エージェント経由などで実行すると、**`--yes` を付けたのと同じ扱いになります。**
 >
-> ```
+> ```text
 > In a non-interactive terminal, or with --yes, the whole stack
 > (or everything up to the given PR) is merged without prompting.
 > （gh stack merge --help）
@@ -145,11 +145,11 @@ gh pr list --json number,title,baseRefName,headRefName --jq '.[] | "\(.number)\t
 
 `feat/task-model` の PR の base が、`docs/setup-guide` から **`main` に自動で付け替わっている**はずです。
 
-```
-3	feat/task-api	→ feat/task-store
-2	feat/task-store	→ feat/task-errors
-5	feat/task-errors	→ feat/task-model
-1	feat/task-model	→ main          ← 自動で再ターゲットされた
+```text
+3  feat/task-api     → feat/task-store
+2  feat/task-store   → feat/task-errors
+5  feat/task-errors  → feat/task-model
+1  feat/task-model   → main          ← 自動で再ターゲットされた
 ```
 
 > [!NOTE]
@@ -195,10 +195,12 @@ gh stack view                     # マージ済みの層は merged として残
 > `--prune` が削除するのは**ローカルブランチだけ**です。スタックのメタデータは保持されるので、
 > マージ済みの層が `gh stack view` から消えるわけではありません。
 >
-> ```
+> ```text
 > Stack metadata is preserved so that rebase and display logic continue to work correctly.
 > （gh stack sync --help）
 > ```
+
+<!-- 2 つのアラートを別ブロックとして保つための区切り (MD028) -->
 
 > [!TIP]
 >
@@ -271,11 +273,11 @@ git log --oneline | head -10
 
 ## Step 6: マージ方式の選び方
 
-| 方式             | スタックでの挙動                    | 向くケース                                          |
-| ---------------- | ----------------------------------- | --------------------------------------------------- |
-| **squash**       | 各層が `main` 上で 1 コミットになる | 層 = 論理単位が明確なとき。**スタックと相性が良い** |
-| **merge commit** | 層内のコミット履歴が保たれる        | 層内の途中経過も履歴に残したいとき                  |
-| **rebase**       | 層内のコミットが `main` 上に並ぶ    | 線形履歴を保ちたいとき                              |
+| 方式 | スタックでの挙動 | 向くケース |
+| --- | --- | --- |
+| **squash** | 各層が `main` 上で 1 コミットになる | 層 = 論理単位が明確なとき。**スタックと相性が良い** |
+| **merge commit** | 層内のコミット履歴が保たれる | 層内の途中経過も履歴に残したいとき |
+| **rebase** | 層内のコミットが `main` 上に並ぶ | 線形履歴を保ちたいとき |
 
 > [!TIP]
 >
@@ -292,12 +294,12 @@ git log --oneline | head -10
 **スタックは merge queue に完全対応しています**（公式ドキュメント: "Stacks fully support merge queues"）。
 base ブランチが merge queue を使っている場合、`gh stack merge` は直接マージせず**キューへ投入**します。
 
-| 挙動             | 内容                                                                        |
-| ---------------- | --------------------------------------------------------------------------- |
-| 順序             | スタック内の全 PR が**正しい順序で**キューに入る                            |
-| グループサイズ   | スタックを分割しないよう、設定された最大サイズを**最大 50% まで超過**できる |
-| 分割             | それでも収まらない場合、**連続する複数のマージグループへ自動で分割**される  |
-| キューからの排除 | ある PR がキューから外れると、**その上の層もすべて外れる**                  |
+| 挙動 | 内容 |
+| --- | --- |
+| 順序 | スタック内の全 PR が**正しい順序で**キューに入る |
+| グループサイズ | スタックを分割しないよう、設定された最大サイズを**最大 50% まで超過**できる |
+| 分割 | それでも収まらない場合、**連続する複数のマージグループへ自動で分割**される |
+| キューからの排除 | ある PR がキューから外れると、**その上の層もすべて外れる** |
 
 > [!NOTE]
 >
@@ -337,36 +339,36 @@ gh stack unstack --local     # ローカルの追跡だけ削除
 
 ## つまずきポイント
 
-| 症状                                   | 原因と対処                                                                                                  |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 上層を先にマージしようとして失敗する   | スタックは下から上へしかマージできない。下層を先に処理する                                                  |
-| マージがブロックされる                 | その層または**下の層**が必須レビュー / 必須チェックを満たしていない。`gh stack view` で止まっている層を特定 |
-| マージ後もローカルに古いブランチが残る | `gh stack sync --prune` を実行する                                                                          |
-| exit 4（GitHub API failure）           | 一時的な API エラーか権限不足。`gh auth status` を確認して再実行                                            |
-| 閉じたスタックに層を足せない           | 仕様。新しいスタックを作る                                                                                  |
+| 症状 | 原因と対処 |
+| --- | --- |
+| 上層を先にマージしようとして失敗する | スタックは下から上へしかマージできない。下層を先に処理する |
+| マージがブロックされる | その層または**下の層**が必須レビュー / 必須チェックを満たしていない。`gh stack view` で止まっている層を特定 |
+| マージ後もローカルに古いブランチが残る | `gh stack sync --prune` を実行する |
+| exit 4（GitHub API failure） | 一時的な API エラーか権限不足。`gh auth status` を確認して再実行 |
+| 閉じたスタックに層を足せない | 仕様。新しいスタックを作る |
 
 ---
 
 ## 振り返り課題
 
 1. 5 層のスタックで、第 3 層までレビューが終わった。何をすべきか。
-2. 部分マージのあと、なぜ `gh stack sync` が必要か。
-3. スタックで squash マージが推奨される理由を、revert の観点から説明せよ。
-4. マージが「ブロックされています」と表示された。原因の候補を 2 つ挙げよ。
+1. 部分マージのあと、なぜ `gh stack sync` が必要か。
+1. スタックで squash マージが推奨される理由を、revert の観点から説明せよ。
+1. マージが「ブロックされています」と表示された。原因の候補を 2 つ挙げよ。
 
 <details>
 <summary>解答</summary>
 
 1. 第 3 層の PR をマージする。第 1・第 2 層も一緒に着地し、第 4・第 5 層は
    base が `main` に自動再ターゲットされて open のまま残る。その後 `gh stack sync --prune`。
-2. マージによって `main` が進み、リモートの状態とローカルの追跡情報がずれるため。
+1. マージによって `main` が進み、リモートの状態とローカルの追跡情報がずれるため。
    `sync` で fetch → リベース → push → PR 状態同期を行い、ズレを解消する。
-3. 1 層 = `main` 上の 1 コミットになるため、`git revert <sha>` で層単位の巻き戻しができる。
+1. 1 層 = `main` 上の 1 コミットになるため、`git revert <sha>` で層単位の巻き戻しができる。
    rebase だと層のコミットが `main` 上に複数並ぶため、revert の単位が層と一致しない。
    なお merge commit は `git revert -m 1 <merge-sha>`（GitHub の Revert ボタンも同じ）で
    1 単位として戻せるので、**この点では squash と同等**。差が出るのは履歴の見え方で、
    squash のほうが「1 層 = 1 コミット」と粒度が揃う。
-4. (a) その層自身が必須レビュー / 必須チェックを満たしていない。
+1. (a) その層自身が必須レビュー / 必須チェックを満たしていない。
    (b) **その下の層**が要件を満たしていない（下層が通らないと上層はマージできない）。
    他に: merge queue 待ち、コンフリクト、ブランチ保護のその他ルール。
 

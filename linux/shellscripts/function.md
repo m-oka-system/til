@@ -4,26 +4,26 @@
 # 関数定義
 function <関数名> ()
 {
-	処理
+  処理
 }
 
 # ()を省略
 function <関数名>
 {
-	処理
+  処理
 }
 
 # functionを省略
 <関数名> ()
 {
-	処理
+  処理
 }
 
 # 終了ステータスを指定
 <関数名> ()
 {
-	処理
-	return 1
+  処理
+  return 1
 }
 ```
 
@@ -44,10 +44,10 @@ cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 function main() {
   # なにか処理を呼び出す
 
-	# 実行スクリプトのパスを取得して他のスクリプトを読み込み
-	local cwd
-	cwd="$(cd "$(dirname "$0")" && pwd)"
-	. $cwd/import.sh
+  # 実行スクリプトのパスを取得して他のスクリプトを読み込み
+  local cwd
+  cwd="$(cd "$(dirname "$0")" && pwd)"
+  . $cwd/import.sh
 }
 
 # このスクリプトファイルが直接実行された場合のみmain関数を実行する

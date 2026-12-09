@@ -103,15 +103,15 @@ git merge-base --is-ancestor feat/task-store feat/task-api && echo "up to date"
 
 ### `rebase` のフラグ
 
-| フラグ                            | 意味                                          | 使いどころ                         |
-| --------------------------------- | --------------------------------------------- | ---------------------------------- |
-| `--downstack`                     | trunk から現在のブランチまでをリベース        | 下側だけ更新したい                 |
-| `--upstack`                       | 現在のブランチから最上層までをリベース        | 自分の層より上だけ更新したい       |
-| `--no-trunk`                      | trunk のリベースをスキップ                    | trunk の最新を取り込みたくないとき |
-| `--continue`                      | コンフリクト解決後に続行                      | [Lab 05](lab05-conflict.md) で扱う |
-| `--abort`                         | 中断して元の状態に戻す                        | [Lab 05](lab05-conflict.md) で扱う |
-| `--committer-date-is-author-date` | コミット日時を保持（別名 `--preserve-dates`） | 履歴の日付を保ちたいとき           |
-| `--remote <name>`                 | fetch / push 先のリモート                     | 複数リモート運用時                 |
+| フラグ | 意味 | 使いどころ |
+| --- | --- | --- |
+| `--downstack` | trunk から現在のブランチまでをリベース | 下側だけ更新したい |
+| `--upstack` | 現在のブランチから最上層までをリベース | 自分の層より上だけ更新したい |
+| `--no-trunk` | trunk のリベースをスキップ | trunk の最新を取り込みたくないとき |
+| `--continue` | コンフリクト解決後に続行 | [Lab 05](lab05-conflict.md) で扱う |
+| `--abort` | 中断して元の状態に戻す | [Lab 05](lab05-conflict.md) で扱う |
+| `--committer-date-is-author-date` | コミット日時を保持（別名 `--preserve-dates`） | 履歴の日付を保ちたいとき |
+| `--remote <name>` | fetch / push 先のリモート | 複数リモート運用時 |
 
 引数にブランチ名を渡すと、そのブランチを起点にできます（省略時は現在のブランチ）。
 
@@ -157,14 +157,14 @@ gh stack sync
 `sync` は次を順に実行します。
 
 1. **fetch** — リモートの最新を取得
-2. **rebase** — trunk の変更を取り込みながらカスケードリベース
-3. **push** — 全ブランチを push
-4. **PR 状態の同期** — GitHub 上の PR / スタック情報を更新
+1. **rebase** — trunk の変更を取り込みながらカスケードリベース
+1. **push** — 全ブランチを push
+1. **PR 状態の同期** — GitHub 上の PR / スタック情報を更新
 
-| フラグ            | 意味                                   |
-| ----------------- | -------------------------------------- |
-| `--remote <name>` | fetch / push するリモート              |
-| `--prune`         | マージ済み PR のローカルブランチを削除 |
+| フラグ | 意味 |
+| --- | --- |
+| `--remote <name>` | fetch / push するリモート |
+| `--prune` | マージ済み PR のローカルブランチを削除 |
 
 ### `--prune` を試す
 
@@ -228,13 +228,13 @@ gh stack view
 
 ## つまずきポイント
 
-| 症状                                                | 原因と対処                                                                                   |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `rebase` が exit 3（Rebase conflict）で止まる       | コンフリクト。[Lab 05](lab05-conflict.md) の手順で解決する                                   |
-| `rebase` が exit 7（Rebase already in progress）    | 前回のリベースが未完了。`gh stack rebase --continue` か `--abort`                            |
-| `sync` 後も PR が古い                               | ネットワークエラーで push が失敗している可能性。`gh stack push` を単独で実行して確認         |
-| `sync` が exit 8（Stack locked by another process） | 別の `gh stack` プロセスが動いている。終了を待つ                                             |
-| リベース後に force push が必要と言われる            | `gh stack push` は必要に応じて force-with-lease 相当の処理をする。生の `git push` を使わない |
+| 症状 | 原因と対処 |
+| --- | --- |
+| `rebase` が exit 3（Rebase conflict）で止まる | コンフリクト。[Lab 05](lab05-conflict.md) の手順で解決する |
+| `rebase` が exit 7（Rebase already in progress） | 前回のリベースが未完了。`gh stack rebase --continue` か `--abort` |
+| `sync` 後も PR が古い | ネットワークエラーで push が失敗している可能性。`gh stack push` を単独で実行して確認 |
+| `sync` が exit 8（Stack locked by another process） | 別の `gh stack` プロセスが動いている。終了を待つ |
+| リベース後に force push が必要と言われる | `gh stack push` は必要に応じて force-with-lease 相当の処理をする。生の `git push` を使わない |
 
 > [!WARNING]
 > スタックのブランチに対して**生の `git push --force` を使わない**でください。
@@ -245,9 +245,9 @@ gh stack view
 ## 振り返り課題
 
 1. `gh stack rebase` と `gh stack sync` の違いを説明せよ。
-2. `--downstack` と `--upstack` はそれぞれどんな場面で使うか。
-3. 5 層のスタックで、3 層目にレビュー指摘が入った。最小の手数で全体を最新化するコマンドは。
-4. なぜ生の `git push --force` を避けるべきか。
+1. `--downstack` と `--upstack` はそれぞれどんな場面で使うか。
+1. 5 層のスタックで、3 層目にレビュー指摘が入った。最小の手数で全体を最新化するコマンドは。
+1. なぜ生の `git push --force` を避けるべきか。
 
 <details>
 <summary>解答</summary>
@@ -256,10 +256,10 @@ gh stack view
    `sync` はそれに加えて push と PR 状態同期までを一括で行う。
    なお `rebase` も trunk を取りにリモートへ触れるため、**完全なローカル完結ではない**
    （リモートに触れずに層どうしだけ揃えたい場合は `--no-trunk`）。
-2. `--downstack`: 自分の層より下だけを最新化したい（trunk の変更を自分の層まで取り込む）。
+1. `--downstack`: 自分の層より下だけを最新化したい（trunk の変更を自分の層まで取り込む）。
    `--upstack`: 自分の層を直したので、上の層だけに伝播させたい。全層を触りたくないとき。
-3. 3 層目で修正をコミットしたあと `gh stack sync`（または `gh stack rebase --upstack` → `gh stack submit`）。
-4. `gh stack` が保持する追跡情報と GitHub 上のスタック状態が食い違い、
+1. 3 層目で修正をコミットしたあと `gh stack sync`（または `gh stack rebase --upstack` → `gh stack submit`）。
+1. `gh stack` が保持する追跡情報と GitHub 上のスタック状態が食い違い、
    base の再ターゲットや差分表示が壊れる可能性があるため。
 
 </details>

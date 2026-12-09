@@ -2,31 +2,19 @@
 
 Azure Kubernetes Service (AKS) では、外部からのトラフィックをクラスター内のサービスにルーティングするために複数の **Ingress オプション**が用意されています。このドキュメントでは、各オプションの特徴、コスト、実装方法、ベストプラクティスを比較し、要件に応じた選定ができるようにまとめます。
 
-## 目次
-
-1. [前提知識](#前提知識)
-2. [Ingress オプションの全体像](#ingress-オプションの全体像)
-3. [各オプションの詳細](#各オプションの詳細)
-4. [機能比較表](#機能比較表)
-5. [コスト比較](#コスト比較)
-6. [実装方法](#実装方法)
-7. [どれを選ぶか（選定フロー）](#どれを選ぶか選定フロー)
-8. [ベストプラクティス](#ベストプラクティス)
-9. [参考リンク](#参考リンク)
-
 ---
 
 ## 前提知識
 
 AKS の Ingress を理解するために、次の用語を押さえておくと理解しやすくなります。
 
-| 用語                               | 意味                                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Ingress**                        | Kubernetes の L7 ロードバランサー。HTTP/HTTPS トラフィックをパスやホスト名に基づいてルーティングする。 |
-| **Ingress Controller**             | Ingress リソースを実際に処理するコンポーネント。NGINX、Envoy など様々な実装がある。                    |
-| **Gateway API**                    | Kubernetes の次世代トラフィック管理 API。Ingress よりも柔軟で拡張性が高い。                            |
-| **WAF (Web Application Firewall)** | SQL インジェクションや XSS などの攻撃からアプリを保護するファイアウォール。                            |
-| **TLS 終端**                       | HTTPS の暗号化/復号化を行う場所。Ingress Controller で終端するか、バックエンドまで通すかを選択できる。 |
+| 用語 | 意味 |
+| --- | --- |
+| **Ingress** | Kubernetes の L7 ロードバランサー。HTTP/HTTPS トラフィックをパスやホスト名に基づいてルーティングする。 |
+| **Ingress Controller** | Ingress リソースを実際に処理するコンポーネント。NGINX、Envoy など様々な実装がある。 |
+| **Gateway API** | Kubernetes の次世代トラフィック管理 API。Ingress よりも柔軟で拡張性が高い。 |
+| **WAF (Web Application Firewall)** | SQL インジェクションや XSS などの攻撃からアプリを保護するファイアウォール。 |
+| **TLS 終端** | HTTPS の暗号化/復号化を行う場所。Ingress Controller で終端するか、バックエンドまで通すかを選択できる。 |
 
 ### Load Balancer (L4) vs Ingress Controller (L7)
 
@@ -46,12 +34,12 @@ graph TB
     end
 ```
 
-| 観点             | L4 Load Balancer         | L7 Ingress Controller                       |
-| ---------------- | ------------------------ | ------------------------------------------- |
-| **ルーティング** | IP とポートのみ          | パス、ホスト名、ヘッダーなど                |
-| **TLS 終端**     | パススルーのみ           | Ingress で終端可能                          |
-| **コスト**       | サービスごとに LB が必要 | 1 つの Ingress で複数サービスをルーティング |
-| **プロトコル**   | TCP/UDP                  | HTTP/HTTPS                                  |
+| 観点 | L4 Load Balancer | L7 Ingress Controller |
+| --- | --- | --- |
+| **ルーティング** | IP とポートのみ | パス、ホスト名、ヘッダーなど |
+| **TLS 終端** | パススルーのみ | Ingress で終端可能 |
+| **コスト** | サービスごとに LB が必要 | 1 つの Ingress で複数サービスをルーティング |
+| **プロトコル** | TCP/UDP | HTTP/HTTPS |
 
 ---
 
@@ -109,14 +97,14 @@ graph LR
     NGINX --> |"/web"| SvcB[Service B]
 ```
 
-| 項目               | 内容                                      |
-| ------------------ | ----------------------------------------- |
-| **ホスティング**   | クラスター内（Pod として動作）            |
-| **API サポート**   | Kubernetes Ingress API                    |
-| **WAF**            | ❌ 組み込みなし（ModSecurity で代替可能） |
-| **TLS 管理**       | Azure Key Vault 統合、cert-manager 連携   |
-| **コスト**         | 無料（クラスターリソースのみ消費）        |
-| **日本リージョン** | ✅ 対応                                   |
+| 項目 | 内容 |
+| --- | --- |
+| **ホスティング** | クラスター内（Pod として動作） |
+| **API サポート** | Kubernetes Ingress API |
+| **WAF** | ❌ 組み込みなし（ModSecurity で代替可能） |
+| **TLS 管理** | Azure Key Vault 統合、cert-manager 連携 |
+| **コスト** | 無料（クラスターリソースのみ消費） |
+| **日本リージョン** | ✅ 対応 |
 
 **メリット**:
 
@@ -149,14 +137,14 @@ graph LR
     ALB -.-> AGC
 ```
 
-| 項目               | 内容                                             |
-| ------------------ | ------------------------------------------------ |
-| **ホスティング**   | Azure ホスト（クラスター外）                     |
-| **API サポート**   | Kubernetes Ingress API + **Gateway API**         |
-| **WAF**            | ✅ Azure WAF 統合                                |
-| **TLS 管理**       | Azure Key Vault 統合                             |
-| **コスト**         | 従量課金（フロントエンド、アソシエーション、CU） |
-| **日本リージョン** | ❌ **非対応**                                    |
+| 項目 | 内容 |
+| --- | --- |
+| **ホスティング** | Azure ホスト（クラスター外） |
+| **API サポート** | Kubernetes Ingress API + **Gateway API** |
+| **WAF** | ✅ Azure WAF 統合 |
+| **TLS 管理** | Azure Key Vault 統合 |
+| **コスト** | 従量課金（フロントエンド、アソシエーション、CU） |
+| **日本リージョン** | ❌ **非対応** |
 
 **メリット**:
 
@@ -190,14 +178,14 @@ graph LR
     AGIC -.-> |"Ingress を監視して<br/>App GW を更新"| AppGW
 ```
 
-| 項目               | 内容                                             |
-| ------------------ | ------------------------------------------------ |
-| **ホスティング**   | Azure ホスト（Application Gateway）              |
-| **API サポート**   | Kubernetes Ingress API                           |
-| **WAF**            | ✅ WAF_v2 SKU で利用可能                         |
-| **TLS 管理**       | Application Gateway で終端、Azure Key Vault 統合 |
-| **コスト**         | Application Gateway の固定費 + 従量課金          |
-| **日本リージョン** | ✅ 対応                                          |
+| 項目 | 内容 |
+| --- | --- |
+| **ホスティング** | Azure ホスト（Application Gateway） |
+| **API サポート** | Kubernetes Ingress API |
+| **WAF** | ✅ WAF_v2 SKU で利用可能 |
+| **TLS 管理** | Application Gateway で終端、Azure Key Vault 統合 |
+| **コスト** | Application Gateway の固定費 + 従量課金 |
+| **日本リージョン** | ✅ 対応 |
 
 **メリット**:
 
@@ -230,14 +218,14 @@ graph LR
     end
 ```
 
-| 項目               | 内容                                              |
-| ------------------ | ------------------------------------------------- |
-| **ホスティング**   | クラスター内（Envoy Proxy）                       |
-| **API サポート**   | Istio API（VirtualService, Gateway）+ Gateway API |
-| **WAF**            | ❌ 組み込みなし                                   |
-| **TLS 管理**       | Istio の証明書管理、mTLS 対応                     |
-| **コスト**         | 無料（クラスターリソースのみ消費）                |
-| **日本リージョン** | ✅ 対応                                           |
+| 項目 | 内容 |
+| --- | --- |
+| **ホスティング** | クラスター内（Envoy Proxy） |
+| **API サポート** | Istio API（VirtualService, Gateway）+ Gateway API |
+| **WAF** | ❌ 組み込みなし |
+| **TLS 管理** | Istio の証明書管理、mTLS 対応 |
+| **コスト** | 無料（クラスターリソースのみ消費） |
+| **日本リージョン** | ✅ 対応 |
 
 **メリット**:
 
@@ -257,20 +245,20 @@ graph LR
 
 ## 機能比較表
 
-| 機能                           | Application Routing | AGC        | AGIC        | Istio        |
-| ------------------------------ | ------------------- | ---------- | ----------- | ------------ |
-| **ホスティング**               | クラスター内        | Azure      | Azure       | クラスター内 |
-| **Ingress API**                | ✅                  | ✅         | ✅          | ❌           |
-| **Gateway API**                | ❌                  | ✅         | ❌          | ✅           |
-| **WAF**                        | ❌ (ModSecurity)    | ✅         | ✅ (WAF_v2) | ❌           |
-| **mTLS**                       | ❌                  | ❌         | ❌          | ✅           |
-| **カナリアリリース**           | 基本のみ            | ✅         | 基本のみ    | ✅           |
-| **ヘッダーベースルーティング** | ✅                  | ✅         | ✅          | ✅           |
-| **レート制限**                 | Annotation          | ✅         | ✅          | ✅           |
-| **Key Vault 統合**             | ✅                  | ✅         | ✅          | 要設定       |
-| **自動スケーリング**           | HPA                 | ネイティブ | ネイティブ  | HPA          |
-| **日本リージョン**             | ✅                  | ❌         | ✅          | ✅           |
-| **AKS アドオン**               | ✅                  | ✅         | ✅          | ✅           |
+| 機能 | Application Routing | AGC | AGIC | Istio |
+| --- | --- | --- | --- | --- |
+| **ホスティング** | クラスター内 | Azure | Azure | クラスター内 |
+| **Ingress API** | ✅ | ✅ | ✅ | ❌ |
+| **Gateway API** | ❌ | ✅ | ❌ | ✅ |
+| **WAF** | ❌ (ModSecurity) | ✅ | ✅ (WAF_v2) | ❌ |
+| **mTLS** | ❌ | ❌ | ❌ | ✅ |
+| **カナリアリリース** | 基本のみ | ✅ | 基本のみ | ✅ |
+| **ヘッダーベースルーティング** | ✅ | ✅ | ✅ | ✅ |
+| **レート制限** | Annotation | ✅ | ✅ | ✅ |
+| **Key Vault 統合** | ✅ | ✅ | ✅ | 要設定 |
+| **自動スケーリング** | HPA | ネイティブ | ネイティブ | HPA |
+| **日本リージョン** | ✅ | ❌ | ✅ | ✅ |
+| **AKS アドオン** | ✅ | ✅ | ✅ | ✅ |
 
 ---
 
@@ -292,13 +280,13 @@ graph LR
     end
 ```
 
-| オプション                          | 固定費（月額） | 変動費               | 最小月額概算 |
-| ----------------------------------- | -------------- | -------------------- | ------------ |
-| **Application Routing addon**       | $0             | クラスター内リソース | $0           |
-| **AGC** (1 frontend, 1 assoc, 5 CU) | ~$107          | $0.008/CU-hour       | ~$137        |
-| **Application Gateway v2 Standard** | ~$180          | $0.008/CU-hour       | ~$180        |
-| **Application Gateway v2 WAF**      | ~$323          | $0.0144/CU-hour      | ~$323        |
-| **Istio Ingress Gateway**           | $0             | クラスター内リソース | $0           |
+| オプション | 固定費（月額） | 変動費 | 最小月額概算 |
+| --- | --- | --- | --- |
+| **Application Routing addon** | $0 | クラスター内リソース | $0 |
+| **AGC** (1 frontend, 1 assoc, 5 CU) | ~$107 | $0.008/CU-hour | ~$137 |
+| **Application Gateway v2 Standard** | ~$180 | $0.008/CU-hour | ~$180 |
+| **Application Gateway v2 WAF** | ~$323 | $0.0144/CU-hour | ~$323 |
+| **Istio Ingress Gateway** | $0 | クラスター内リソース | $0 |
 
 ### コスト計算の考慮点
 
@@ -371,7 +359,7 @@ spec:
 
 ### 2. Application Gateway Ingress Controller (AGIC)
 
-**方法 1: AKS アドオンとして有効化（推奨）**
+#### 方法 1: AKS アドオンとして有効化（推奨）
 
 ```bash
 # Application Gateway の作成
@@ -395,7 +383,7 @@ az aks enable-addons \
     --query id -o tsv)
 ```
 
-**方法 2: Helm でインストール**
+#### 方法 2: Helm でインストール
 
 ```bash
 # Helm repo 追加
@@ -546,14 +534,14 @@ flowchart TD
 
 ### 選定のポイント
 
-| ユースケース                      | 推奨オプション      | 理由                                 |
-| --------------------------------- | ------------------- | ------------------------------------ |
-| **シンプルな Web アプリ**         | Application Routing | コストゼロ、簡単な設定               |
-| **日本リージョン + WAF 必須**     | AGIC + WAF_v2       | 唯一の選択肢                         |
-| **最新の Gateway API を使いたい** | AGC                 | ネイティブサポート（日本非対応注意） |
-| **マイクロサービス + mTLS**       | Istio               | サービスメッシュ機能                 |
-| **カナリアリリース重視**          | Istio or AGC        | 高度なトラフィック分割               |
-| **エンタープライズ + 高可用性**   | AGIC                | Azure ネイティブ、SLA あり           |
+| ユースケース | 推奨オプション | 理由 |
+| --- | --- | --- |
+| **シンプルな Web アプリ** | Application Routing | コストゼロ、簡単な設定 |
+| **日本リージョン + WAF 必須** | AGIC + WAF_v2 | 唯一の選択肢 |
+| **最新の Gateway API を使いたい** | AGC | ネイティブサポート（日本非対応注意） |
+| **マイクロサービス + mTLS** | Istio | サービスメッシュ機能 |
+| **カナリアリリース重視** | Istio or AGC | 高度なトラフィック分割 |
+| **エンタープライズ + 高可用性** | AGIC | Azure ネイティブ、SLA あり |
 
 ---
 

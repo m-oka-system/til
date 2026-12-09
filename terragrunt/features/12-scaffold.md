@@ -14,7 +14,7 @@ terragrunt scaffold <MODULE_URL> [TEMPLATE_URL] [--var] [--var-file] \
 ```
 
 | パラメータ | 説明 |
-|-----------|------|
+| --- | --- |
 | `MODULE_URL` | OpenTofu/Terraform モジュールの場所（ローカルパス、Git URL、レジストリ URL） |
 | `TEMPLATE_URL` | カスタムテンプレートの場所（省略可） |
 
@@ -23,9 +23,10 @@ terragrunt scaffold <MODULE_URL> [TEMPLATE_URL] [--var] [--var-file] \
 テンプレート未指定時の処理順序:
 
 1. 対象モジュール内の `.boilerplate` ディレクトリを検索
-2. 見つからなければ組み込みのデフォルトテンプレートを使用
+1. 見つからなければ組み込みのデフォルトテンプレートを使用
 
 生成される設定には以下が含まれます:
+
 - 最新リリースタグを `ref` に設定した `source` URL
 - 全ての必須・任意変数の `inputs` セクション（型・説明・デフォルト値付き）
 
@@ -34,7 +35,7 @@ terragrunt scaffold <MODULE_URL> [TEMPLATE_URL] [--var] [--var-file] \
 テンプレートで利用可能な自動公開変数:
 
 | 変数 | 説明 |
-|------|------|
+| --- | --- |
 | `sourceUrl` | モジュール URL |
 | `requiredVariables` | 必須入力変数（Name, Description, Type, DefaultValue） |
 | `optionalVariables` | 任意入力変数（同上） |
@@ -42,7 +43,7 @@ terragrunt scaffold <MODULE_URL> [TEMPLATE_URL] [--var] [--var-file] \
 カスタマイズ可能な変数:
 
 | 変数 | 説明 | デフォルト |
-|------|------|----------|
+| --- | --- | --- |
 | `Ref` | Git タグまたはブランチ | 最新タグ |
 | `EnableRootInclude` | ルート terragrunt.hcl の include | `true` |
 | `RootFileName` | ルート設定ファイル名 | `terragrunt.hcl` |
@@ -82,7 +83,7 @@ terragrunt scaffold \
 ## コンビニエンスフラグ
 
 | フラグ | 説明 |
-|--------|------|
+| --- | --- |
 | `--no-include-root` | 生成ファイルにルート設定の include を無効化 |
 | `--root-file-name` | カスタムルート設定ファイル名を設定 |
 | `--no-dependency-prompt` | 依存関係の確認プロンプトをスキップ |

@@ -39,7 +39,7 @@ include "root" {
 
 **ディレクトリ構成**:
 
-```
+```text
 live/
 ├── root.hcl
 ├── _env/
@@ -84,7 +84,7 @@ inputs = {
 }
 ```
 
-root（全体共通）と env（コンポーネント共通）の2つの include を組み合わせています。
+root（全体共通）と env（コンポーネント共通）の 2 つの include を組み合わせています。
 
 ## Exposed Includes
 

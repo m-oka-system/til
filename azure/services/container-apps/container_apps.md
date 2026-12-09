@@ -31,7 +31,7 @@ Azure Container Apps は、サーバーレス環境でコンテナ化された�
   - **例**: `https://www.example.com` のような独自のドメイン名で、作成した Web API にアクセスできるようにする。
 - **リビジョン管理**:
   アプリケーションの異なるバージョン（リビジョン）を管理し、安全にデプロイできます。新しいバージョンをテストし、問題がなければ徐々にトラフィックを新しいバージョンに移行する（カナリアリリースや A/B テスト）といった高度なデプロイ戦略をサポートします。これにより、アップデート時のリスクを低減できます。
-  - **例**: 新機能を追加したバージョンをまず 10%のユーザーにだけ公開し、問題がないことを確認してから全ユーザーに公開する。
+  - **例**: 新機能を追加したバージョンをまず 10% のユーザーにだけ公開し、問題がないことを確認してから全ユーザーに公開する。
 - **Dapr (Distributed Application Runtime) 統合**:
   マイクロサービスアーキテクチャ（小さな独立したサービスを組み合わせて一つの大きなアプリケーションを構築する設計手法）の開発を容易にするための Dapr との統合が組み込まれています。これにより、ステート管理（データの保存・読み出し）、サービス間のメッセージング、サービスディスカバリ（他のサービスを見つける機能）などを簡単に実装できます。
   - **例**: 複数のマイクロサービス間で安全かつ確実にメッセージをやり取りしたり、各サービスがどこで動いているかを意識せずに連携させたりする。
@@ -93,31 +93,39 @@ Azure Container Apps は、サーバーレス環境でコンテナ化された�
 ## 7. Azure Container Apps を使い始めるには？
 
 - **最初のステップ**:
-  1.  **Azure アカウントの準備**: Azure の無料アカウントを作成するか、既存のアカウントを使用します。
-  2.  **ツールの準備**:
+  1. **Azure アカウントの準備**: Azure の無料アカウントを作成するか、既存のアカウントを使用します。
+  1. **ツールの準備**:
       - **Azure CLI (コマンドラインインターフェース)**: Azure リソースをコマンドで操作するためのツールをインストールし、`az login` でログインします。
       - または **Azure Portal**: Web ブラウザから Azure リソースを GUI で操作できます。
-  3.  **必要な拡張機能とプロバイダーの登録 (Azure CLI の場合)**:
+  1. **必要な拡張機能とプロバイダーの登録 (Azure CLI の場合)**:
       - Container Apps 拡張機能のインストール/更新: `az extension add --name containerapp --upgrade`
       - リソースプロバイダーの登録: `az provider register --namespace Microsoft.App` および `az provider register --namespace Microsoft.OperationalInsights`
 - **非常に簡単なアプリケーションをデプロイするまでの流れ (Azure CLI を使用する場合の例)**:
-  1.  **リソースグループを作成**: 関連するリソースをまとめるためのグループ（フォルダのようなもの）を作ります。
+  1. **リソースグループを作成**: 関連するリソースをまとめるためのグループ（フォルダのようなもの）を作ります。
+
       ```bash
       az group create --name MyResourceGroup --location japaneast
       ```
-  2.  **Container Apps 環境を作成**: アプリケーションを実行するための論理的な境界と、ログ収集のための Log Analytics ワークスペースを含む環境を作ります。
+
+  1. **Container Apps 環境を作成**: アプリケーションを実行するための論理的な境界と、ログ収集のための Log Analytics ワークスペースを含む環境を作ります。
+
       ```bash
       az containerapp env create --name MyEnvironment --resource-group MyResourceGroup --location japaneast
       ```
-  3.  **コンテナアプリを作成・デプロイ**: 例えば、Microsoft が提供するサンプルコンテナイメージを使って、アプリを作成しデプロイします。`--ingress external` で外部からのアクセスを許可します。
+
+  1. **コンテナアプリを作成・デプロイ**: 例えば、Microsoft が提供するサンプルコンテナイメージを使って、アプリを作成しデプロイします。`--ingress external` で外部からのアクセスを許可します。
+
       ```bash
       az containerapp create --name my-first-app --resource-group MyResourceGroup --environment MyEnvironment --image mcr.microsoft.com/azuredocs/containerapps-helloworld:latest --target-port 80 --ingress external --query properties.configuration.ingress.fqdn
       ```
-  4.  **動作確認**: 上記コマンドの実行結果として表示される URL (例: `my-first-app.random-string.japaneast.azurecontainerapps.io`) にブラウザでアクセスし、"Hello World!"のようなメッセージが表示されることを確認します。
-  5.  **(推奨) クリーンアップ**: 不要になったらリソースグループごと削除して課金を停止します。
+
+  1. **動作確認**: 上記コマンドの実行結果として表示される URL (例: `my-first-app.random-string.japaneast.azurecontainerapps.io`) にブラウザでアクセスし、"Hello World!"のようなメッセージが表示されることを確認します。
+  1. **(推奨) クリーンアップ**: 不要になったらリソースグループごと削除して課金を停止します。
+
       ```bash
       az group delete --name MyResourceGroup --no-wait --yes
       ```
+
   - **補足**: `az containerapp up` コマンドを使うと、ソースコードや既存のイメージから環境作成とデプロイをより少ないステップで実行できます。
 
 ## 8. もっと詳しく知りたい場合、どのような情報源がありますか？

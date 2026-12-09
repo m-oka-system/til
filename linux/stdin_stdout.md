@@ -15,9 +15,9 @@ command > result.log
 
 # コマンドをグループ化してリダイレクト ()で囲んでもOK。()の場合はサブシェルで実行
 {
-	date +%Y-%m-%d
-	echo '/usr list'
-	ls /user
+  date +%Y-%m-%d
+  echo '/usr list'
+  ls /user
 } > result.txt
 
 

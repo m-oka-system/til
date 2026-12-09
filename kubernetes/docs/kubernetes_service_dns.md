@@ -30,10 +30,10 @@ graph TB
     CoreDNS -- "DNS レコードを提供" --> Pods["全 Pod"]
 ```
 
-| 基盤                   | 役割                                     | 担当コンポーネント          |
-| ---------------------- | ---------------------------------------- | --------------------------- |
+| 基盤 | 役割 | 担当コンポーネント |
+| --- | --- | --- |
 | **Service（仮想 IP）** | Pod 群に安定したエンドポイントを提供する | kube-apiserver + kube-proxy |
-| **DNS（名前解決）**    | サービス名を仮想 IP に変換する           | CoreDNS（旧 kube-dns）      |
+| **DNS（名前解決）** | サービス名を仮想 IP に変換する | CoreDNS（旧 kube-dns） |
 
 ---
 
@@ -130,10 +130,10 @@ sequenceDiagram
 
 ### kube-proxy のモード
 
-| モード               | 仕組み                              | 特徴                               |
-| -------------------- | ----------------------------------- | ---------------------------------- |
+| モード | 仕組み | 特徴 |
+| --- | --- | --- |
 | **iptables**（既定） | netfilter の iptables ルールで DNAT | Service 数が増えるとルール数が増大 |
-| **IPVS**             | Linux カーネルの IP Virtual Server  | 大規模クラスターで高パフォーマンス |
+| **IPVS** | Linux カーネルの IP Virtual Server | 大規模クラスターで高パフォーマンス |
 
 ---
 
@@ -176,11 +176,11 @@ search default.svc.cluster.local svc.cluster.local cluster.local
 options ndots:5
 ```
 
-| 設定         | 値                           | 説明                                                    |
-| ------------ | ---------------------------- | ------------------------------------------------------- |
-| `nameserver` | `10.96.0.10`                 | CoreDNS Service の ClusterIP（= `dns_service_ip`）      |
-| `search`     | `<ns>.svc.cluster.local ...` | 短縮名を展開する検索ドメインリスト                      |
-| `ndots`      | `5`                          | ドットが 5 個未満の名前は search ドメインを付加して検索 |
+| 設定 | 値 | 説明 |
+| --- | --- | --- |
+| `nameserver` | `10.96.0.10` | CoreDNS Service の ClusterIP（= `dns_service_ip`） |
+| `search` | `<ns>.svc.cluster.local ...` | 短縮名を展開する検索ドメインリスト |
+| `ndots` | `5` | ドットが 5 個未満の名前は search ドメインを付加して検索 |
 
 ### DNS 名前解決フロー
 
@@ -226,20 +226,20 @@ graph TB
     end
 ```
 
-| Service タイプ                | DNS レコードの返す値    | 用途                                    |
-| ----------------------------- | ----------------------- | --------------------------------------- |
-| 通常の ClusterIP              | Service の ClusterIP    | ロードバランシングが必要な場合          |
+| Service タイプ | DNS レコードの返す値 | 用途 |
+| --- | --- | --- |
+| 通常の ClusterIP | Service の ClusterIP | ロードバランシングが必要な場合 |
 | Headless（`clusterIP: None`） | 各 Pod の IP を直接返す | StatefulSet 等で Pod を直接指定する場合 |
 
 ### DNS 名の省略規則
 
 `search` ドメインにより、同一 namespace 内では短縮名が使用できます。
 
-| Pod の namespace | 宛先 Service    | 指定する名前      | 展開結果                            |
-| ---------------- | --------------- | ----------------- | ----------------------------------- |
-| default          | default/my-api  | `my-api`          | `my-api.default.svc.cluster.local`  |
-| default          | other-ns/my-api | `my-api.other-ns` | `my-api.other-ns.svc.cluster.local` |
-| 任意             | 任意            | FQDN 指定         | `my-api.default.svc.cluster.local.` |
+| Pod の namespace | 宛先 Service | 指定する名前 | 展開結果 |
+| --- | --- | --- | --- |
+| default | default/my-api | `my-api` | `my-api.default.svc.cluster.local` |
+| default | other-ns/my-api | `my-api.other-ns` | `my-api.other-ns.svc.cluster.local` |
+| 任意 | 任意 | FQDN 指定 | `my-api.default.svc.cluster.local.` |
 
 ---
 
@@ -261,10 +261,10 @@ graph TB
     Pod -- "DNS クエリ<br/>kube-dns.kube-system.svc:53" --> DNSSvc
 ```
 
-| Service      | namespace   | ClusterIP                            | 役割                                                       |
-| ------------ | ----------- | ------------------------------------ | ---------------------------------------------------------- |
-| `kubernetes` | default     | CIDR の最初の IP（例: `10.96.0.1`）  | Pod から kube-apiserver にアクセスするためのエンドポイント |
-| `kube-dns`   | kube-system | `dns_service_ip`（例: `10.96.0.10`） | 全 Pod の `/etc/resolv.conf` に設定される DNS サーバー     |
+| Service | namespace | ClusterIP | 役割 |
+| --- | --- | --- | --- |
+| `kubernetes` | default | CIDR の最初の IP（例: `10.96.0.1`） | Pod から kube-apiserver にアクセスするためのエンドポイント |
+| `kube-dns` | kube-system | `dns_service_ip`（例: `10.96.0.10`） | 全 Pod の `/etc/resolv.conf` に設定される DNS サーバー |
 
 ---
 
@@ -298,12 +298,12 @@ data:
     }
 ```
 
-| プラグイン    | 役割                                                            |
-| ------------- | --------------------------------------------------------------- |
-| `kubernetes`  | `cluster.local` ドメインの名前解決を Kubernetes API から取得    |
-| `forward`     | クラスター外のドメイン（例: `google.com`）をノードの DNS に転送 |
-| `cache`       | DNS レスポンスを 30 秒キャッシュ                                |
-| `loadbalance` | A レコードの応答順序をラウンドロビンでシャッフル                |
+| プラグイン | 役割 |
+| --- | --- |
+| `kubernetes` | `cluster.local` ドメインの名前解決を Kubernetes API から取得 |
+| `forward` | クラスター外のドメイン（例: `google.com`）をノードの DNS に転送 |
+| `cache` | DNS レスポンスを 30 秒キャッシュ |
+| `loadbalance` | A レコードの応答順序をラウンドロビンでシャッフル |
 
 ---
 
@@ -339,8 +339,8 @@ graph TB
 ```
 
 1. **DNS 解決**: アプリが `my-api` を名前解決 → CoreDNS が ClusterIP `10.96.0.50` を返す
-2. **ClusterIP 転送**: kube-proxy の iptables ルールが ClusterIP を Pod IP に DNAT
-3. **Pod 間通信**: パケットが実際の Pod に到達し、レスポンスが返る
+1. **ClusterIP 転送**: kube-proxy の iptables ルールが ClusterIP を Pod IP に DNAT
+1. **Pod 間通信**: パケットが実際の Pod に到達し、レスポンスが返る
 
 **Service と DNS は独立した仕組みですが、組み合わせることで「サービス名だけで Pod 間通信ができる」という Kubernetes の中核機能を実現しています。**
 
