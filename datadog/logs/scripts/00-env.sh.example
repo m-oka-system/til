@@ -1,0 +1,63 @@
+# このファイルを 00-env.sh にコピーして値を埋め、各スクリプトの実行前に読み込みます。
+#
+#   cp scripts/00-env.sh.example scripts/00-env.sh
+#   source scripts/00-env.sh
+#
+# 00-env.sh は .gitignore 済みです。
+#
+# ⚠ メトリクス教材 (../metrics/scripts/00-env.sh) とは別ファイルです。
+#    同じキーを使い回しても構いませんが、教材ごとに独立して動くよう
+#    それぞれにコピーを置く設計にしています。
+
+# ---- Datadog サイト ----
+# あなたの Datadog の URL に合わせて選ぶ (ブラウザのアドレスバーを見るのが確実)
+#   app.datadoghq.com      -> datadoghq.com
+#   us3.datadoghq.com      -> us3.datadoghq.com
+#   us5.datadoghq.com      -> us5.datadoghq.com
+#   app.datadoghq.eu       -> datadoghq.eu
+#   ap1.datadoghq.com      -> ap1.datadoghq.com
+#   ap2.datadoghq.com      -> ap2.datadoghq.com
+#
+# ⚠ ログではこの値の間違いがメトリクス以上に分かりにくい。
+#    ログの送信先ホストは api.${DD_SITE} ではなく
+#    http-intake.logs.${DD_SITE} であり、サイトが違うと
+#    403 が返るか、受け付けられたのに別の組織に入ってしまう。
+export DD_SITE="datadoghq.com"
+
+# ---- API キー ----
+# Organization Settings → API Keys で発行
+#
+# ⚠ ログでは API キーの意味が重い。
+#    API キーは「このorgにログを書き込む権限」そのものである。
+#    漏洩すると第三者が偽のログを注入できる (= 監視を汚染できる) ので、
+#    メトリクスのキー以上に扱いに注意すること。
+#
+# Lab 1 (HTTP Logs Intake) はこのキーだけで完走できる。
+# アプリケーションキーも Azure サブスクリプションも要らない。
+export DD_API_KEY="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# ---- アプリケーションキー ----
+# Organization Settings → Application Keys で発行
+#
+# ログの「送信」には不要で、「設定の読み書き」に必要になる。
+#   ログ検索 (dd-search-logs.sh)        : logs_read_data
+#   パイプライン (dd-pipeline-show.sh)  : logs_read_config
+#   インデックス (dd-logs-index.sh)     : logs_modify_indexes
+#   モニター (dd-create-log-monitor.sh) : monitors_write
+export DD_APP_KEY="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# ---- ログの既定インデックス ----
+# 除外フィルタや保持期間を操作する対象 (dd-logs-index.sh)。
+# 新規の org では main だけが存在する。
+export DD_LOGS_INDEX="main"
+
+# ---- モニターの通知先 (任意 / Lab 4) ----
+# dd-create-log-monitor.sh が作るモニターの通知先。
+# Datadog の @ メンション記法で書く。複数指定するなら空白区切り。
+#
+#   "@your-name@example.com"        メールで受け取る
+#   "@slack-alerts"                 Slack インテグレーション設定済みの場合
+#   "@your-name@example.com @slack-alerts"
+#
+# 空のままなら通知は送られず、Datadog の Monitors 画面でのみ状態を確認する。
+export DD_NOTIFY=""

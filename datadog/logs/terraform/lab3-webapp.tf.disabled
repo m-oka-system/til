@@ -1,0 +1,146 @@
+########################################
+# Lab 3 手順 6: 形の違う 2 種類目のログを足す
+#
+# このファイルは拡張子が `.tf.disabled` なので Terraform からは無視される。
+# Lab 3 の手順 6 に進むときに下のコマンドで有効化する:
+#
+#   mv lab3-webapp.tf.disabled lab3-webapp.tf
+#   terraform apply
+#
+# (Terraform は `*.tf` だけを読み込む、という性質を使った学習用のトリックです。
+#  実務では変数によるフラグ切り替えやモジュール分割を使ってください)
+#
+# ---- なぜ 2 種類目が必要なのか ----
+#
+# Lab 2 までで扱った Key Vault の AuditEvent は、Azure リソースログの
+# 共通スキーマに素直に従った「監査ログ」型である。
+#
+#   time / resourceId / operationName / category / resultType / properties
+#
+# 一方 AppServiceHTTPLogs は「Web サーバーのアクセスログ」型で、
+# 中身が完全に違う。
+#
+#   CIp / CsMethod / CsUriStem / ScStatus / TimeTaken / UserAgent / Result
+#
+# この 2 つを「同じ言葉で検索できるようにする」のがパイプラインの仕事であり、
+# 標準属性 (http.method / http.status_code / network.client.ip など) に
+# 寄せる価値が初めて体感できる場面になる。
+#
+# 1 種類しか扱っていないと「パイプラインなんて要るのか」で終わってしまう。
+#
+# ---- 課金について ----
+# App Service Plan (F1 = Free) : Azure 側は無料
+# Linux Web App (F1 プラン上)   : プランに含まれるので追加課金なし
+# ログの取り込み               : AppServiceHTTPLogs は 1 リクエスト = 1 レコード。
+#                                1 レコード 0.5〜1 KB 程度。
+#                                scripts/gen-webapp-logs.sh の既定 30 リクエストなら
+#                                30 KB 程度で実質ゼロ
+#
+# ⚠ ただし本番の Web App にこの診断設定を付けると話が変わる。
+#    100 req/s のサイトなら 1 KB x 100 x 86,400 = 約 8.6 GB/日 になる。
+#    「リクエスト数に比例して課金が増える」のが HTTP ログの怖さである。
+#    docs/02-log-anatomy.md の 2-7 で試算の型を扱っている。
+#
+# ---- メトリクス教材との違いに注意 ----
+#
+# メトリクス教材は App Service Plan の *メトリクス* を題材にしていたが、
+# App Service Plan のプラットフォームメトリクスは Basic 以上のティアでしか
+# 出ないという制約がある (F1 では取れない)。
+#
+# この教材が扱うのは Web App (Microsoft.Web/sites) の *ログ* であり、
+# AppServiceHTTPLogs はティアの制約を受けない。
+# だから F1 のままで学習できる。
+########################################
+
+########################################
+# App Service Plan (F1 = Free)
+########################################
+
+resource "azurerm_service_plan" "study" {
+  name                = "asp-${var.prefix}-free"
+  resource_group_name = azurerm_resource_group.study.name
+  location            = azurerm_resource_group.study.location
+
+  os_type  = "Linux"
+  sku_name = "F1"
+
+  tags = local.all_tags
+}
+
+########################################
+# Linux Web App
+#
+# アプリコードはデプロイしない。
+# Azure の既定ページが返るだけだが、AppServiceHTTPLogs は
+# それでもきちんと記録される。
+#
+# 存在しないパスを叩けば 404 が出るので、
+# 「ステータスコードの違うログ」を作るのにも困らない。
+########################################
+
+resource "azurerm_linux_web_app" "study" {
+  name                = "app-${var.prefix}-${random_string.suffix.result}"
+  resource_group_name = azurerm_resource_group.study.name
+  location            = azurerm_service_plan.study.location
+  service_plan_id     = azurerm_service_plan.study.id
+
+  https_only = true
+
+  site_config {
+    # F1 (Free) では always_on を有効にできない
+    always_on = false
+  }
+
+  # ---- `logs` ブロックを書いていない理由 ----
+  #
+  # azurerm_linux_web_app には `logs` ブロックがあるが、ここでは使わない。
+  # これは「App Service 自身のログ機能」の設定で、
+  # 診断設定 (Azure Monitor へのエクスポート) とは別物である。
+  #
+  #   logs ブロック : アプリのログをファイルシステムや Blob に書き出す。
+  #                   Azure Portal の「ログストリーム」で見るための機能。
+  #                   Datadog には関係しない
+  #   診断設定      : Azure Monitor 経由で外部に転送する。
+  #                   Datadog が使うのはこちら
+  #
+  # 混同しやすいが、Datadog にログを送るのに `logs` ブロックは不要である。
+  # AppServiceHTTPLogs は診断設定を付けるだけで出る。
+  #
+  # ---- どのカテゴリを収集するかは Terraform で決められない ----
+  #
+  # この教材が本線に採用する Automated Log Forwarding では、
+  # 診断設定を付けるのは Datadog のコントロールプレーンである。
+  # どのログカテゴリを有効にするかもそちらが決めるため、
+  # Terraform 側に「AppServiceHTTPLogs だけにする」ようなスイッチは置けない。
+  #
+  # カテゴリを自分で選びたい場合は診断設定を手で書くことになる。
+  # それが lab2-manual-diag.tf.disabled の世界である。
+  # 「自動化に任せると細かい制御を手放す」というトレードオフが、
+  # ログカテゴリの選択という形でここにも出てくる。
+
+  tags = local.all_tags
+}
+
+########################################
+# 出力
+########################################
+
+output "app_service_plan_name" {
+  description = "Lab 3 で作った App Service Plan 名"
+  value       = azurerm_service_plan.study.name
+}
+
+output "web_app_name" {
+  description = "Lab 3 で作った Web App 名"
+  value       = azurerm_linux_web_app.study.name
+}
+
+output "web_app_url" {
+  description = "Web App の URL (scripts/gen-webapp-logs.sh がここに curl する)"
+  value       = "https://${azurerm_linux_web_app.study.default_hostname}"
+}
+
+output "web_app_id" {
+  description = "Web App のリソース ID。診断設定を確認するときの --resource に渡す"
+  value       = azurerm_linux_web_app.study.id
+}

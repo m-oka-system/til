@@ -1,0 +1,140 @@
+########################################
+# Lab 4 手順 8: ログアーカイブ (読み物扱い)
+#
+# このファイルは拡張子が `.tf.disabled` なので Terraform からは無視される。
+# 中身を読みたい場合、または plan を見たい場合に有効化する:
+#
+#   mv lab4-archive.tf.disabled lab4-archive.tf
+#   terraform plan
+#
+# (Terraform は `*.tf` だけを読み込む、という性質を使った学習用のトリックです。
+#  実務では変数によるフラグ切り替えやモジュール分割を使ってください)
+#
+# ---- ⚠ この Lab だけは必修から外してある ----
+#
+# ログアーカイブは、Datadog が Azure Blob Storage に「書きに来る」機能である。
+# つまりログ収集とはデータの向きが逆になり、
+# **Datadog に Azure の権限を渡す必要が生じる**。
+#
+#   - Entra ID のアプリ登録が必須
+#   - そのサービスプリンシパルに Storage Blob Data Contributor が必要
+#
+# これはこの教材の売りである「ログ収集にアプリ登録は不要」という
+# 性質を崩す唯一の例外である。だから必修にしていない。
+#
+# メトリクス教材を実施済みなら、そこで作ったアプリ登録を再利用できる。
+# var.archive_principal_object_id に次の値を入れること:
+#
+#   terraform -chdir=../../metrics/terraform output -raw datadog_service_principal_object_id
+#
+# null のままならロール割り当てはスキップされ、Storage だけが作られる。
+#
+# ---- 要検証 ----
+#
+# メトリクス教材は Secretless Auth (OIDC フェデレーション) を使っており、
+# クライアントシークレットを一切作っていない。
+# アーカイブ機能が OIDC だけで動くかは公式ドキュメントに記載がなく、
+# 未検証である。動かない場合、アーカイブのためだけに
+# クライアントシークレットを発行する必要が出る可能性がある。
+#
+# ---- アーカイブの制約 (公式) ----
+#
+#   - China / Germany リージョンは非対応。GovCloud は Preview
+#   - Storage Account のファイアウォール規則は非対応
+#     (ネットワーク制限をかけると Datadog が書き込めない)
+#   - イミュータブルポリシー (変更不可 BLOB) を付けてはならない
+#     Datadog は書き込みをリトライすることがあり、失敗する
+#
+# ---- 課金について ----
+# Storage Account (Standard_LRS) : 容量課金。アーカイブなので貯まると増える。
+#                                  学習で数十 KB 入れる程度なら実質ゼロ
+# Rehydration (読み戻し)          : Datadog 側の操作。取り込み課金が再度かかる
+########################################
+
+########################################
+# アーカイブ先の Storage Account
+#
+# ⚠ これは「3 つ目の Storage Account」である。
+#   lab2-manual-diag.tf.disabled の冒頭コメントで 3 つの役割を整理してある。
+#   データの向きで覚えること:
+#     ddlogstorage******  Azure   → Storage (Datadog が自動で作る。読む側)
+#     stddlogsmanual***** Azure   → Storage (手書き診断設定の転送先)
+#     stddlogsarchive**** Datadog → Storage (これ。書かれる側)
+########################################
+
+resource "azurerm_storage_account" "archive" {
+  name                = "st${var.prefix}arc${random_string.suffix.result}"
+  resource_group_name = azurerm_resource_group.study.name
+  location            = azurerm_resource_group.study.location
+
+  account_kind             = "StorageV2"
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+
+  https_traffic_only_enabled      = true
+  min_tls_version                 = "TLS1_2"
+  allow_nested_items_to_be_public = false
+
+  # ⚠ ファイアウォール規則は設定しない。
+  #    Datadog はインターネット越しに書き込みに来るので、
+  #    ネットワーク制限をかけるとアーカイブが動かない。
+  #    (公式が「ファイアウォール規則は非対応」と明記している)
+
+  tags = local.all_tags
+}
+
+########################################
+# アーカイブ用のコンテナ
+#
+# Datadog の UI でアーカイブを設定するときに
+# このコンテナ名とストレージアカウント名を入力する。
+########################################
+
+resource "azurerm_storage_container" "archive" {
+  name               = "datadog-log-archive"
+  storage_account_id = azurerm_storage_account.archive.id
+
+  # 公開アクセスは無効。Datadog は資格情報を使って書き込む
+  container_access_type = "private"
+}
+
+########################################
+# Datadog のサービスプリンシパルへのロール割り当て
+#
+# Storage Blob Data Contributor が必要。
+# Reader や Storage Blob Data Reader では書き込めない。
+#
+# var.archive_principal_object_id が null ならスキップされる。
+########################################
+
+resource "azurerm_role_assignment" "datadog_archive_writer" {
+  count = var.archive_principal_object_id == null ? 0 : 1
+
+  scope                = azurerm_storage_account.archive.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = var.archive_principal_object_id
+
+  # メトリクス教材で作ったサービスプリンシパルを指定した直後は、
+  # Entra ID のレプリケーション遅延で PrincipalNotFound になることがある。
+  # メトリクス教材の datadog-identity.tf と同じ対処を入れておく。
+  skip_service_principal_aad_check = true
+}
+
+########################################
+# 出力
+########################################
+
+output "archive_storage_account_name" {
+  description = "ログアーカイブ先の Storage Account 名 (Datadog UI に入力する)"
+  value       = azurerm_storage_account.archive.name
+}
+
+output "archive_container_name" {
+  description = "ログアーカイブ先のコンテナ名 (Datadog UI に入力する)"
+  value       = azurerm_storage_container.archive.name
+}
+
+output "archive_role_assignment_created" {
+  description = "Datadog のサービスプリンシパルにロールを割り当てたか。false なら archive_principal_object_id が未設定"
+  value       = var.archive_principal_object_id != null
+}

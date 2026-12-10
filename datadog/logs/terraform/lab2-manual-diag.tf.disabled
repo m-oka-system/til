@@ -1,0 +1,145 @@
+########################################
+# Lab 2 手順 8: 診断設定を「自分で」書くとどうなるか (比較専用)
+#
+# このファイルは拡張子が `.tf.disabled` なので Terraform からは無視される。
+# Lab 2 の手順 8 に進むときに下のコマンドで有効化する:
+#
+#   mv lab2-manual-diag.tf.disabled lab2-manual-diag.tf
+#   terraform plan
+#
+# (Terraform は `*.tf` だけを読み込む、という性質を使った学習用のトリックです。
+#  実務では変数によるフラグ切り替えやモジュール分割を使ってください)
+#
+# ---- このファイルは plan を読むだけで目的を達成できる ----
+#
+# apply は任意である。plan の出力を読んで
+# 「Automated Log Forwarding が自動で付けた診断設定とは別に、
+#   2 つ目の診断設定が同じ Key Vault に付く」
+# ことを理解できればそれで十分。
+#
+# ---- apply すると何が起きるか ----
+#
+# 1. 同じ Key Vault に診断設定が 2 つ並ぶ
+#    (Datadog が付けたもの + ここで定義したもの)
+#    → `az monitor diagnostic-settings list` で 2 件見える
+#
+# 2. 同じログが 2 つの Storage Account に二重に書かれる
+#    → Azure 側のエクスポート料金と Storage 料金が二重になる
+#    → Datadog の取り込みは 2 倍にならない
+#      (Datadog は自分が付けた設定の Storage だけを読むため)
+#
+# 3. 診断設定は 1 リソースあたり 5 件までという上限がある
+#    → IaC とコントロールプレーンの両方が無計画に足すと、
+#      この上限にぶつかって「なぜか診断設定が追加できない」になる
+#
+# ---- 実務ではどちらを選ぶべきか ----
+#
+# これは「IaC で全部管理する」か「マネージドな自動化に任せる」かの
+# 典型的なトレードオフである。
+#
+#   Terraform で明示する
+#     長所: 構成がコードに残る。レビューできる。カテゴリを細かく選べる
+#     短所: リソースを追加するたびに書き足す必要がある。書き忘れると収集漏れ
+#
+#   Automated Log Forwarding に任せる
+#     長所: リソースを追加しても自動で追従する。書き忘れが起きない
+#     短所: 構成がコードに残らない。何に診断設定が付いているかを
+#           Azure 側に問い合わせないと分からない。タグフィルタしか制御できない
+#
+# どちらを選んでも、「両方が同じリソースを触る」状態は避けること。
+# ここが Lab 2 手順 8 で伝えたい唯一のことである。
+#
+# ---- 課金について ----
+# Storage Account (Standard_LRS / 空) : 容量・トランザクション課金。空なら月数円未満
+# 診断設定そのもの                     : 設定自体は無料。エクスポートされるデータ量に課金される
+########################################
+
+########################################
+# 手で書いた診断設定の転送先
+#
+# ⚠ この教材には Storage Account が最大 3 つ登場する。混同しないこと。
+#
+#   1. ddlogstorage******  (Datadog が自動で作る)
+#      Automated Log Forwarding の一次置き場。
+#      診断設定からログが書き込まれ、フォワーダーが読んで Datadog に送る。
+#      自分では作らない。Lab 2 手順 4 で「建っていること」を確認するだけ。
+#
+#   2. stddlogsmanual***** (このファイルで作る)
+#      手で書いた診断設定の転送先。Datadog は読まない。
+#      「診断設定を 2 つ付けると二重に書かれる」を見るためだけに存在する。
+#
+#   3. stddlogsarchive**** (lab4-archive.tf.disabled で作る)
+#      Datadog のログアーカイブ先。向きが逆で、
+#      Datadog が Azure に書きに来る。Lab 4 の読み物。
+#
+# データの向きで覚えると混乱しない。
+#   1 と 2 は Azure → Storage、3 は Datadog → Storage。
+########################################
+
+resource "azurerm_storage_account" "manual_diag" {
+  name                = "st${var.prefix}manual${random_string.suffix.result}"
+  resource_group_name = azurerm_resource_group.study.name
+  location            = azurerm_resource_group.study.location
+
+  account_kind             = "StorageV2"
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+
+  # 学習用でも最低限の安全設定は入れておく
+  https_traffic_only_enabled      = true
+  min_tls_version                 = "TLS1_2"
+  allow_nested_items_to_be_public = false
+
+  tags = local.all_tags
+}
+
+########################################
+# 診断設定 (手書き版)
+#
+# category_group を使うか、category を 1 つずつ指定するかの選択がある。
+#
+#   category_group = "audit"   監査系のカテゴリだけ。
+#                              将来カテゴリが増えても自動で追従する
+#   category_group = "allLogs" 全カテゴリ。追従するが取り込み量が読めなくなる
+#   enabled_log { category = } カテゴリを明示。量は読めるが、
+#                              新カテゴリが増えても拾わない
+#
+# ここでは量を読めることを優先して category を明示している。
+# Key Vault の AuditEvent は「API コール 1 回 = 1 レコード」なので、
+# これなら取り込み量を自分で計算できる。
+########################################
+
+resource "azurerm_monitor_diagnostic_setting" "manual_keyvault" {
+  # ⚠ 名前は Datadog が付ける診断設定と必ず変えること。
+  #    同名だと既存の設定を上書きしてしまい、
+  #    「Datadog へのログ転送を自分で壊す」事故になる。
+  name               = "manual-to-storage"
+  target_resource_id = azurerm_key_vault.study.id
+  storage_account_id = azurerm_storage_account.manual_diag.id
+
+  enabled_log {
+    category = "AuditEvent"
+  }
+
+  # メトリクスは送らない。
+  # プラットフォームメトリクスは Datadog が Azure Monitor API から
+  # 直接読める (= メトリクス教材でやったこと) ので、
+  # ここでエクスポートすると料金を払って二重に取ることになる。
+  #
+  # 「ログは出さないと取れない / メトリクスは出さなくても取れる」
+  # という非対称性がログ教材の出発点である。
+}
+
+########################################
+# 出力
+########################################
+
+output "manual_diag_storage_account_name" {
+  description = "手書き診断設定の転送先 Storage Account 名 (Datadog は読まない)"
+  value       = azurerm_storage_account.manual_diag.name
+}
+
+output "manual_diag_setting_name" {
+  description = "手書き診断設定の名前。az monitor diagnostic-settings list で 2 件並ぶことを確認する"
+  value       = azurerm_monitor_diagnostic_setting.manual_keyvault.name
+}

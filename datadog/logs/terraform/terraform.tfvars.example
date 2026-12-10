@@ -1,0 +1,82 @@
+########################################
+# このファイルをコピーして使う
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# terraform.tfvars は .gitignore で除外されているのでコミットされない。
+########################################
+
+# ログを収集する Azure サブスクリプション ID (必須)
+#   az account show --query id -o tsv
+subscription_id = "00000000-0000-0000-0000-000000000000"
+
+# リソースを作るリージョン
+#
+# ⚠ 診断設定の転送先はログを出すリソースと同じリージョンでなければならない。
+#   また Automated Log Forwarding のフォワーダーは
+#   「診断設定を持つリソースが存在するリージョンごと」に建つので、
+#   リージョンを散らすと固定費が増える。学習では 1 つに揃えること。
+location = "japaneast"
+
+# リソース名の先頭に付ける識別子 (英小文字と数字、2〜10 文字)
+#
+# 既定は ddlogs。メトリクス教材は ddstudy なので、
+# 同じサブスクリプションで両方動かしても衝突しない。
+prefix = "ddlogs"
+
+########################################
+# ⚠ ここが Lab 2 でいちばん重要な設定
+#
+# Automated Log Forwarding はサブスクリプション単位でしか対象を絞れない。
+# リソースグループでは絞れない。制御手段はタグフィルタだけである。
+#
+# ここで決めたキーと値が、Datadog UI に入力するタグフィルタになる。
+# apply 後に次のコマンドで取り出せる:
+#
+#   terraform output -raw datadog_log_forwarding_tag_filter
+#
+# `datadog:true` にしてはいけない。
+# メトリクス教材が App Service Plan に datadog = "true" を付けているため、
+# メトリクス教材のリソースまで転送対象に巻き込んでしまう。
+########################################
+
+log_forward_tag_key   = "dd_log_forward"
+log_forward_tag_value = "true"
+
+########################################
+# すべてのリソースに付ける基本タグ
+#
+# タグフィルタ用のタグ (上の log_forward_tag_*) は
+# main.tf の locals で自動的にマージされるので、ここには書かない。
+########################################
+
+tags = {
+  env        = "study"
+  managed_by = "terraform"
+  purpose    = "datadog-azure-logs-lab"
+}
+
+########################################
+# Lab 4 のログアーカイブ用 (任意)
+#
+# アーカイブは Datadog が Azure Blob に書きに来る機能なので、
+# この教材で唯一 Entra ID のアプリ登録が必要になる。
+# 必修ではないので、未設定のままでも Lab 1〜4 は完走できる。
+#
+# メトリクス教材を実施済みなら次で取得できる:
+#   terraform -chdir=../../metrics/terraform output -raw datadog_service_principal_object_id
+########################################
+
+# archive_principal_object_id = "00000000-0000-0000-0000-000000000000"
+
+########################################
+# ⚠ メトリクス教材から来た人へ
+#
+# OIDC の issuer / subject を入れる変数はここにはない。
+#
+# ログ収集では Datadog に Azure の権限を渡さないので、
+# アプリ登録も OIDC フェデレーションも必要ない。
+# フォワーダーが API キーを使って Datadog に送るだけである。
+#
+# 理由は versions.tf のコメントと docs/00-overview.md を参照。
+########################################
