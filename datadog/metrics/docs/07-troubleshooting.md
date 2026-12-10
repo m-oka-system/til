@@ -40,7 +40,7 @@
 ここで値がなければ、Datadog は何も悪くありません。
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study
+cd "$(git rev-parse --show-toplevel)/datadog/metrics"
 
 KV_ID=$(terraform -chdir=terraform output -raw key_vault_id)
 

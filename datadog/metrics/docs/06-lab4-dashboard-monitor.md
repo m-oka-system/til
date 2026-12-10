@@ -267,7 +267,7 @@ Key Vault の可用性が {{value}}% に低下しています。
 同じモニターを API で作るスクリプトを用意しています。
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study
+cd "$(git rev-parse --show-toplevel)/datadog/metrics"
 source scripts/00-env.sh
 
 # 作成されるモニターの内容を確認してから作る
@@ -378,7 +378,7 @@ export DD_NOTIFY="@your-name@example.com"
 #### CLI で作る場合
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study
+cd "$(git rev-parse --show-toplevel)/datadog/metrics"
 source scripts/00-env.sh
 ./scripts/dd-create-monitor.sh errors
 ```

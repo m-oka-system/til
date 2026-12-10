@@ -39,7 +39,7 @@
 ### CLI で消す
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study
+cd "$(git rev-parse --show-toplevel)/datadog/metrics"
 source scripts/00-env.sh
 
 # この教材で作ったモニターを探す

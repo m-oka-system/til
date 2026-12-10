@@ -92,7 +92,7 @@ Audience : api://AzureADTokenExchange
 ## 手順 2. terraform.tfvars を埋める
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study/terraform
+cd "$(git rev-parse --show-toplevel)/datadog/metrics/terraform"
 
 # まだコピーしていなければ
 cp terraform.tfvars.example terraform.tfvars
@@ -219,7 +219,7 @@ Datadog の GUI は既存のアプリ登録に対する Secretless Auth に対�
 **Terraform の出力をそのまま Datadog へ送る経路です。**
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study
+cd "$(git rev-parse --show-toplevel)/datadog/metrics"
 source scripts/00-env.sh
 ./scripts/dd-azure-create.sh
 ```
@@ -267,7 +267,7 @@ GUI だけで登録します。
 まず、画面に貼り付ける 2 つの値を手元に出しておきます。
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study/terraform
+cd "$(git rev-parse --show-toplevel)/datadog/metrics/terraform"
 terraform output -raw datadog_tenant_name; echo
 terraform output -raw datadog_client_id; echo
 ```
@@ -397,7 +397,7 @@ Lab 1 ではあえてこの状態を体験してから、Lab 3 で絞り込み�
 GUI で登録した内容も、CLI からそのまま読めます。
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study
+cd "$(git rev-parse --show-toplevel)/datadog/metrics"
 source scripts/00-env.sh
 ./scripts/dd-azure-list.sh
 ```

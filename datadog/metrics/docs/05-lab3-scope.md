@@ -96,7 +96,7 @@ resource "azurerm_role_assignment" "datadog_monitoring_reader" {
 ### 「Key Vault だけ集める」設定にしてみる
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study
+cd "$(git rev-parse --show-toplevel)/datadog/metrics"
 source scripts/00-env.sh
 ./scripts/dd-azure-scope.sh narrow
 ```

@@ -222,7 +222,7 @@ Datadog は **2 種類のキー**を使います。これは混同しやすい�
 コピーした値をファイルに入れます。
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study
+cd "$(git rev-parse --show-toplevel)/datadog/metrics"
 cp scripts/00-env.sh.example scripts/00-env.sh
 ```
 

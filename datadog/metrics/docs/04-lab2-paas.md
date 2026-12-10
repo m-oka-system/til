@@ -54,7 +54,7 @@ Terraform は `*.tf` だけを読み込むので、このままでは無視さ�
 有効化して適用します。
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study/terraform
+cd "$(git rev-parse --show-toplevel)/datadog/metrics/terraform"
 
 mv lab2-paas.tf.disabled lab2-paas.tf
 
@@ -96,7 +96,7 @@ Azure の既定のランディングページが返ります)。
 5〜10 分待ってから、Datadog 側に増えたメトリクス名を見ます。
 
 ```bash
-cd /Volumes/Prograde/repo/datadog-study
+cd "$(git rev-parse --show-toplevel)/datadog/metrics"
 source scripts/00-env.sh
 ./scripts/dd-check-metrics.sh list
 ```
