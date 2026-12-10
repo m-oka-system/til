@@ -110,7 +110,7 @@ Azure の PaaS サービスのログを Datadog に取り込むまでを、**手
     ├── dd-logs-index.sh               Lab 4: 除外フィルタ / 保持期間 / 日次上限
     ├── dd-logs-metric.sh              Lab 4: Logs to Metrics
     ├── dd-create-log-monitor.sh       Lab 4: ログモニターを作る
-    ├── az-forward-preview.sh          Lab 2: ★転送対象をデプロイ前に確認する
+    ├── az-forward-preview.sh          Lab 2: ⚠ 転送対象をデプロイ前に確認する
     ├── az-forwarder-show.sh           Lab 2: フォワーダーが作ったものを確認する
     ├── az-diag-settings.sh            第 8 章: 診断設定の一覧 / 削除
     ├── gen-keyvault-audit.sh          Lab 2: AuditEvent を発生させる

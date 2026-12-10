@@ -432,13 +432,13 @@ CLI でも生の JSON が見られます。
 | 症状 | 真っ先に疑うもの | 確認コマンド | 参照 |
 | --- | --- | --- | --- |
 | ログが 1 件も来ない (設定直後) | **時間** | ― | [7-0](#7-0-まず-90-分待つ) |
-| ログが 1 件も来ない (24h 超) | Datadog 側か Azure 側かの切り分け | `./scripts/dd-send-log.sh simple` | [7-2](#7-2-ステップ-datadog-側が生きているか) |
-| 診断設定が付かない | **タグフィルタ** | `./scripts/az-forward-preview.sh` | [7-3](#7-3-ステップ-診断設定は付いているか) |
-| 特定のリソースだけ来ない | そのリソースのタグ | `az resource list --query '[].{name:name, tags:tags}'` | [7-3](#7-3-ステップ-診断設定は付いているか) |
-| 一度は来たのに止まった | 日次上限 / フォワーダーの失敗 | `./scripts/dd-logs-index.sh show` | [7-6](#7-6-ステップ-除外フィルタで捨てられていないか) |
-| **Live Tail に出るのに検索で出ない** | **除外フィルタ** | `./scripts/dd-logs-index.sh show` | [7-6](#7-6-ステップ-除外フィルタで捨てられていないか) |
-| `status` が灰色 | status remapper | `./scripts/dd-pipeline-show.sh azure` | [7-7](#7-7-ステップ-パイプラインで形が変わっていないか) |
-| 属性で検索しても出ない | 属性のパス | ログを 1 件開く | [7-7](#7-7-ステップ-パイプラインで形が変わっていないか) |
+| ログが 1 件も来ない (24h 超) | Datadog 側か Azure 側かの切り分け | `./scripts/dd-send-log.sh simple` | [7-2](#7-2-ステップ①-datadog-側が生きているか) |
+| 診断設定が付かない | **タグフィルタ** | `./scripts/az-forward-preview.sh` | [7-3](#7-3-ステップ②-診断設定は付いているか) |
+| 特定のリソースだけ来ない | そのリソースのタグ | `az resource list --query '[].{name:name, tags:tags}'` | [7-3](#7-3-ステップ②-診断設定は付いているか) |
+| 一度は来たのに止まった | 日次上限 / フォワーダーの失敗 | `./scripts/dd-logs-index.sh show` | [7-6](#7-6-ステップ⑤-除外フィルタで捨てられていないか) |
+| **Live Tail に出るのに検索で出ない** | **除外フィルタ** | `./scripts/dd-logs-index.sh show` | [7-6](#7-6-ステップ⑤-除外フィルタで捨てられていないか) |
+| `status` が灰色 | status remapper | `./scripts/dd-pipeline-show.sh azure` | [7-7](#7-7-ステップ⑥-パイプラインで形が変わっていないか) |
+| 属性で検索しても出ない | 属性のパス | ログを 1 件開く | [7-7](#7-7-ステップ⑥-パイプラインで形が変わっていないか) |
 | 集計の group by ができない | ファセットが無い | Log Explorer の左メニュー | [Lab 3 手順 5](05-lab3-pipeline.md) |
 | モニターが鳴らない | 除外フィルタ / 属性名 | `./scripts/dd-logs-index.sh show` | [Lab 4 手順 3](06-lab4-monitor-cost.md) |
 | **請求が想定より高い** | **診断設定の範囲** | `./scripts/az-diag-settings.sh list-all` | [Lab 4 手順 5](06-lab4-monitor-cost.md) |
