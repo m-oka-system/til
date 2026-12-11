@@ -76,7 +76,7 @@ while [[ "${i}" -le "${TOTAL}" ]]; do
   *) other=$((other + 1)) ;;
   esac
 
-  printf '\r  %3d / %3d  (200系 %d / 404 %d / その他 %d)' \
+  printf '\r  %3d / %3d  (200 系 %d / 404 %d / その他 %d)' \
     "${i}" "${TOTAL}" "${ok}" "${notfound}" "${other}"
   i=$((i + 1))
 done
