@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="ja" data-register="blueprint">
+<head>
+<title>GitHub ホストランナーを Azure VNet に注入する — 図で学ぶハンズオン</title>
+<meta name="claude:search" content="GitHub ホストの larger runner を Azure private networking で自分のサブネットに注入し、閉域の Key Vault と Storage に Terraform で書き込むまでを 6 つの Lab で試すハンズオン教材。構成図のステッパー、az CLI と GitHub UI の手順、ワークフロー例、切り分け表、後片付けの順番を含む。GitHub Actions private networking tutorial.">
+<link rel="stylesheet" href="kit.css" data-ve-kit>
+<style>
+.ve-svg .src{fill:var(--text);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:14px}
+.ve-svg .src.dim,.ve-svg .lab.dim{fill:var(--text-dim)}
+.ve-svg .src.key,.ve-svg .lab.key{fill:var(--accent)}
+.ve-svg .src.ok,.ve-svg .lab.ok{fill:var(--ok)}
+.ve-svg .lab{fill:var(--text);font-size:14px}
+.ve-svg .lead{fill:none;stroke:var(--border-bright);stroke-width:1}
+.ve-svg .term{fill:var(--surface);stroke:var(--border-bright);stroke-width:1.5}
+.ve-svg .bar{fill:var(--border-bright)}
+.ve-mini .bx{fill:none;stroke:var(--border-bright);stroke-width:1.5}
+.ve-mini .bx.st{stroke:var(--st);stroke-width:2.5;fill:color-mix(in oklab,var(--st) 12%,transparent)}
+.ve-mini .bx.off{stroke-dasharray:4 3}
+.ve-mini .t{fill:var(--text);font-size:14px;text-anchor:middle}
+.ve-mini .t.st{fill:var(--st)}
+.ve-mini .t.dim{fill:var(--text-dim)}
+.ve-mini .t.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.ve-mini .ln{stroke:var(--border-bright);stroke-width:1.5;fill:none}
+.ve-mini .ln.st{stroke:var(--st);stroke-width:2.5}
+.ve-mini .ln.off{stroke-dasharray:4 3}
+.steps-cmd{counter-reset:st;list-style:none;padding:0;display:grid;gap:var(--s-4);max-width:none}
+.steps-cmd>li{counter-increment:st;display:grid;grid-template-columns:2.5rem minmax(0,1fr);gap:var(--s-3);align-items:start}
+.steps-cmd>li::before{content:counter(st);font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600;border:1.5px solid var(--accent);border-radius:var(--r-1);text-align:center;padding:2px 0}
+.steps-cmd>li>div{min-width:0}
+.steps-cmd>li>div>p{margin:0 0 var(--s-2)}
+.steps-cmd pre{margin:0}
+.quiz{margin-top:var(--s-6)}
+.quiz dl{display:grid;gap:var(--s-3)}
+.quiz dt{font-weight:600}
+.quiz dd{margin:0 0 0 var(--s-4);color:var(--text-dim)}
+.take{counter-reset:tk;list-style:none;padding:0;display:grid;gap:var(--s-5)}
+.take li{counter-increment:tk;display:grid;grid-template-columns:3rem 1fr;gap:var(--s-3)}
+.take li::before{content:counter(tk);font-size:var(--t-h2);color:var(--accent);line-height:1}
+.take b{display:block;font-size:var(--t-h3)}
+pre{overflow-x:auto}
+.appendix{margin-top:4rem;padding-top:2.5rem;border-top:2px solid var(--border-bright)}
+.cp{position:relative}
+.cp pre{padding-right:5.5rem}
+.cp-btn{position:absolute;top:var(--s-2);right:var(--s-2);font:inherit;font-size:12px;line-height:1;padding:6px 10px;color:var(--text-dim);background:var(--surface);border:1px solid var(--border-bright);border-radius:var(--r-1);cursor:pointer}
+.cp-btn:hover{color:var(--text);border-color:var(--accent)}
+.cp-btn.done{color:var(--ok);border-color:var(--ok)}
+</style>
+</head>
+<body>
+<nav class="ve-toc" aria-label="Sections" data-layout="side"><div>
+<a href="#overview">全体像</a>
+<a href="#prereq">事前準備</a>
+<a href="#lab0">Lab 0&nbsp;変数と ID</a>
+<a href="#lab1">Lab 1&nbsp;Azure 側</a>
+<a href="#lab2">Lab 2&nbsp;GitHub 側</a>
+<a href="#lab3">Lab 3&nbsp;初回ジョブ</a>
+<a href="#lab4">Lab 4&nbsp;閉域に届く</a>
+<a href="#lab5">Lab 5&nbsp;Terraform</a>
+<a href="#lab6">Lab 6&nbsp;システムを増やす</a>
+<a href="#trouble">切り分け</a>
+<a href="#cleanup">後片付け</a>
+<a href="#wrap">持ち帰る 3&nbsp;つ</a>
+</div><span class="pos"></span></nav>
+<main>
+<header>
+<p class="eyebrow">GitHub Actions · Azure private networking ハンズオン</p>
+<h1><span class="ph">ランナーの NIC を</span><span class="ph">自分のサブネットに置けば、</span><wbr><span class="ph">固定 IP なしで</span><span class="ph">閉域の Key Vault に届く</span></h1>
+<p class="lead">GitHub ホストの larger runner は、NIC だけを利用者のサブネットに置けます。ランナーはプライベート IP を持つので、Private Endpoint にそのまま届きます。<b>Japan East は非対応なので、Japan West に置いてピアリングで届かせます。</b></p>
+<p class="meta">GitHub Team 以上 · Azure サブスクリプション · 全 7 Lab · 約 3 時間 · larger runner は分単位の課金</p>
+</header>
+
+<figure class="ve-steps">
+<div class="frame"><svg class="ve-svg" viewBox="0 0 1040 520" aria-label="GitHub のランナーグループが network configuration と networkSettings を介して Japan West のサブネットに NIC を置き、ピアリングで Japan East の Private Endpoint に届く。標準ランナーは公開経路で 403 になる。">
+<rect class="ve-bnd" data-s="2" x="20" y="30" width="200" height="410"/>
+<text class="ve-bnd-t" data-s="2" x="32" y="50">GitHub 組織</text>
+<rect class="ve-bnd" data-s="1" x="300" y="30" width="300" height="410"/>
+<text class="ve-bnd-t" data-s="1" x="312" y="50">Japan West · 10.100.0.0/24</text>
+<rect class="ve-bnd" data-s="1" x="318" y="65" width="264" height="125"/>
+<text class="ve-bnd-t" data-s="1" x="330" y="85">snet-gh-runner · 委任</text>
+<rect class="ve-bnd" data-s="4" x="680" y="30" width="300" height="410"/>
+<text class="ve-bnd-t" data-s="4" x="692" y="50">Japan East · 10.1.0.0/16</text>
+<path class="ve-e" data-s="3" d="M120 130V175"/>
+<text class="ve-el r" data-s="3" x="128" y="157">指定</text>
+<path class="ve-e" data-s="2" d="M120 235V280"/>
+<text class="ve-el r" data-s="2" x="128" y="262">使う</text>
+<path class="ve-e" data-s="2" d="M210 310H306"/>
+<text class="ve-el" data-s="2" x="260" y="301">GitHubId</text>
+<path class="ve-e" data-s="1" d="M380 285V190"/>
+<text class="ve-el r" data-s="1" x="388" y="240">subnetId</text>
+<path class="ve-e" data-s="3" d="M525 160V285"/>
+<text class="ve-el r" data-s="3" x="533" y="225">送信</text>
+<path class="ve-e" data-s="3" d="M525 335V455"/>
+<text class="ve-el l" data-s="3" x="517" y="425">GitHub・ARM へ</text>
+<path class="ve-e is-hot" data-s="4 5" d="M540 112H705"/>
+<text class="ve-el" data-s="4" x="640" y="103">ピアリング</text>
+<path class="ve-e is-hot" data-s="4 5" d="M540 140H650V275H705"/>
+<path class="ve-e" data-s="4" d="M830 125V165"/>
+<text class="ve-el r" data-s="4" x="838" y="149">Private Link</text>
+<path class="ve-e" data-s="4" d="M705 372H600"/>
+<text class="ve-el" data-s="4" x="640" y="363">リンク</text>
+<path class="ve-e is-async" data-s="6" d="M210 398H260V490H1010V192H955"/>
+<text class="ve-x" data-s="6" x="1010" y="345">✕</text>
+<text class="ve-el" data-s="6" x="640" y="481">公開経路 → 403</text>
+<circle class="ve-tok" data-s="5" r="5" style="offset-path: path('M540 112H705'); --dur: 1200ms"/>
+<circle class="ve-tok" data-s="5" r="5" style="offset-path: path('M540 140H650V275H705'); --dur: 1500ms; --d: 200ms"/>
+<g class="ve-n is-key" data-s="3"><rect class="sh" x="30" y="70" width="180" height="60" rx="6"/><text x="120" y="95">ワークフロー</text><text class="sub" x="120" y="117">runs-on: sys-a</text></g>
+<g class="ve-n" data-s="2"><rect class="sh" x="30" y="175" width="180" height="60" rx="6"/><text x="120" y="200">ランナーグループ</text><text class="sub" x="120" y="222">sys-a</text></g>
+<g class="ve-n" data-s="2"><rect class="sh" x="30" y="280" width="180" height="60" rx="6"/><text x="120" y="305">network config</text><text class="sub" x="120" y="327">GitHubId を登録</text></g>
+<g class="ve-n" data-s="6"><rect class="sh" x="30" y="370" width="180" height="55" rx="6"/><text x="120" y="393">標準ランナー</text><text class="sub" x="120" y="414">ubuntu-latest</text></g>
+<g class="ve-n is-key" data-s="3"><rect class="sh" x="350" y="100" width="190" height="60" rx="6"/><text x="445" y="125">ランナーの NIC</text><text class="sub" x="445" y="147">10.100.0.4</text></g>
+<g class="ve-n" data-s="1"><rect class="sh" x="306" y="285" width="148" height="50" rx="6"/><text x="380" y="306">networkSettings</text><text class="sub" x="380" y="326">GitHub.Network</text></g>
+<g class="ve-n" data-s="1"><rect class="sh" x="462" y="285" width="128" height="50" rx="6"/><text x="525" y="306">NAT Gateway</text><text class="sub" x="525" y="326">任意 · 固定 IP</text></g>
+<g class="ve-n" data-s="4"><rect class="sh" x="705" y="75" width="250" height="50" rx="6"/><text x="830" y="96">Key Vault の PE</text><text class="sub" x="830" y="116">10.1.1.4</text></g>
+<g class="ve-n" data-s="4"><rect class="sh" x="705" y="165" width="250" height="55" rx="6"/><text x="830" y="188">Key Vault</text><text class="sub" x="830" y="209">公開アクセス無効</text></g>
+<g class="ve-n" data-s="4"><rect class="sh" x="705" y="250" width="250" height="50" rx="6"/><text x="830" y="271">Storage の PE</text><text class="sub" x="830" y="291">10.1.1.5 · tfstate</text></g>
+<g class="ve-n" data-s="4"><rect class="sh" x="705" y="345" width="250" height="55" rx="6"/><text x="830" y="368">Private DNS ゾーン</text><text class="sub" x="830" y="389">privatelink.*</text></g>
+</svg></div>
+<div class="ve-player">
+<ol class="ve-cap">
+<li data-n="1/6">Lab 1: Japan West にサブネットを作り、networkSettings で GitHub に渡す。</li>
+<li data-n="2/6">Lab 2: GitHub 側で network configuration とランナーグループ sys-a を作る。</li>
+<li data-n="3/6">Lab 3: ジョブを流すと、ランナーの NIC がサブネットに現れる。</li>
+<li data-n="4/6">Lab 4: ピアリングと DNS リンクで、Japan East の Private Endpoint に届く。</li>
+<li data-n="5/6">Lab 5: OIDC で認証した Terraform が、tfstate と secret を閉域経路で書く。</li>
+<li data-n="6/6">比較: 標準ランナーは公開経路しか持たない。認証付きの要求は 403 で拒否される。</li>
+</ol>
+<button data-go="-1" aria-label="前へ">‹</button><button data-play aria-label="再生">▶</button><input type="range" aria-label="ステップ"><button data-go="1" aria-label="次へ">›</button>
+</div>
+<figcaption><span class="fig-n"></span>VM 本体は GitHub 側にあり、NIC だけが自分のサブネットに来ます。</figcaption>
+</figure>
+
+<section id="overview">
+<p class="ve-label caps">全体像</p>
+<h2>1 システムにつき、Azure と GitHub に 1 組ずつ作る</h2>
+<div class="ve-table"><table>
+<thead><tr><th>Lab</th><th>作るもの・確かめること</th><th>場所</th><th class="num">目安</th><th>課金</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>変数、組織の <code>databaseId</code>、検証用リポジトリ</td><td>CLI</td><td class="num">15&nbsp;分</td><td><span class="chip ok">なし</span></td></tr>
+<tr><td>1</td><td>サブネット (委任)、NSG、<code>networkSettings</code>。NAT Gateway は任意</td><td>Azure</td><td class="num">30&nbsp;分</td><td><span class="chip ok">なし</span></td></tr>
+<tr><td>2</td><td>network configuration、ランナーグループ、larger runner</td><td>GitHub</td><td class="num">15&nbsp;分</td><td><span class="chip ok">なし</span></td></tr>
+<tr><td>3</td><td>初回ジョブで、IP・送信元・DNS を見る</td><td>Actions</td><td class="num">15&nbsp;分</td><td><span class="chip warn">分課金</span></td></tr>
+<tr><td>4</td><td>閉域の Key Vault と Storage、ピアリング、DNS</td><td>Azure</td><td class="num">40&nbsp;分</td><td><span class="chip warn">PE</span></td></tr>
+<tr><td>5</td><td>OIDC と Terraform で、閉域に書き込む</td><td>両方</td><td class="num">40&nbsp;分</td><td><span class="chip warn">分課金</span></td></tr>
+<tr><td>6</td><td>システムを増やすときの単位を確かめる</td><td>読み物</td><td class="num">15&nbsp;分</td><td><span class="chip ok">なし</span></td></tr>
+</tbody></table></div>
+<p>本番では「システム A」が既存の VNet です。このハンズオンでは、その代わりを Lab 4 で作ります。</p>
+</section>
+
+<section id="prereq">
+<p class="ve-label caps">事前準備 · 15&nbsp;分</p>
+<h2>larger runner は無料枠の外。支払い設定が先に要る</h2>
+<div class="ve-table"><table>
+<thead><tr><th>必要なもの</th><th>確認方法</th></tr></thead>
+<tbody>
+<tr><td>GitHub Team 以上の Organization</td><td>Organization の Settings → Billing and plans</td></tr>
+<tr><td>Organization のオーナー権限</td><td>Settings に「Hosted compute networking」が見える</td></tr>
+<tr><td>支払い方法と、Actions の上限額 &gt; 0</td><td>未設定だと larger runner を作れない (反映に最大 10&nbsp;分)</td></tr>
+<tr><td>Azure の Owner (または Contributor + User Access Administrator)</td><td>Lab 5 でロールを割り当てる</td></tr>
+<tr><td><code>az</code> と <code>gh</code> の CLI</td><td><code>az version</code> · <code>gh auth status</code></td></tr>
+</tbody></table></div>
+<p>ランナーの VM は GitHub 側にあり、料金は larger runner の分単位課金に含まれます。Azure 側の課金対象は、Private Endpoint、ピアリングの転送量、任意の NAT Gateway と公開 IP です。</p>
+<p>終わったら、必ず「後片付け」の順番で消してください。</p>
+</section>
+
+<section id="lab0">
+<p class="ve-label caps">Lab 0 · 変数と ID · 15&nbsp;分 · 課金ゼロ</p>
+<h2>GitHub と Azure を結ぶ鍵は、組織の databaseId</h2>
+<ol class="steps-cmd">
+<li><div><p>以降の Lab で使う変数を決める。<code>ORG</code> と <code>REPO</code> は自分の値にします。</p>
+<pre><code>export ORG=your-org
+export REPO=gha-private-net-lab
+export SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+export TENANT_ID=$(az account show --query tenantId -o tsv)
+export LOC_RUNNER=japanwest
+export LOC_SYS=japaneast
+export RG_RUNNER=rg-ghnet-sysa
+export RG_SYS=rg-sysa
+export VNET_RUNNER=vnet-ghrunner-sysa
+export SUBNET_RUNNER=snet-gh-runner
+export VNET_SYS=vnet-sysa
+export NSG=nsg-gh-runner
+export NAT=nat-gh-runner
+export NS_NAME=ns-ghrunner-sysa
+export API_VERSION=2024-04-02</code></pre></div></li>
+<li><div><p>組織の <code>databaseId</code> を GraphQL で取る。トークンには <code>read:org</code> が要ります。</p>
+<pre><code>export DATABASE_ID=$(gh api graphql \
+  -f query='query($login:String!){organization(login:$login){databaseId}}' \
+  -f login=$ORG --jq .data.organization.databaseId)
+echo $DATABASE_ID</code></pre></div></li>
+<li><div><p>検証用のプライベートリポジトリを作る。</p>
+<pre><code>gh repo create $ORG/$REPO --private --clone
+cd $REPO</code></pre></div></li>
+</ol>
+<details class="quiz"><summary>確認クイズ (Lab 0)</summary><dl>
+<dt>なぜ Japan East ではなく Japan West に置くのですか？</dt><dd>private networking の対応リージョンに Japan East がないからです。日本では Japan West だけが対応しています。</dd>
+<dt><code>databaseId</code> は何に使いますか？</dt><dd>Lab 1 の <code>networkSettings</code> の <code>businessId</code> です。どの組織のランナーがこのサブネットを使うかを決めます。</dd>
+</dl></details>
+</section>
+
+<section id="lab1">
+<p class="ve-label caps">Lab 1 · Azure 側 · 30&nbsp;分 · NAT を付けると課金</p>
+<h2>サブネットを GitHub.Network に委任し、networkSettings で渡す</h2>
+<figure>
+<ve-flow label="NSG と任意の NAT Gateway をサブネットに付け、サブネットを参照する networkSettings を作ると、タグに GitHubId が出る。">
+<ve-node id="nsg" at="1 1" sub="受信を拒否">NSG</ve-node>
+<ve-node id="nat" at="1 2" sub="任意 · 固定 IP">NAT Gateway</ve-node>
+<ve-node id="sn" at="2 1" sub="委任 · /27">サブネット</ve-node>
+<ve-node id="prov" at="2 2" sub="プロバイダー">GitHub.Network</ve-node>
+<ve-node id="ns" at="3 1" key sub="businessId 付き">networkSettings</ve-node>
+<ve-node id="gid" at="4 1" sub="タグの値">GitHubId</ve-node>
+<ve-edge from="nsg" to="sn" label="付ける"/>
+<ve-edge from="nat" to="sn" label="付ける"/>
+<ve-edge from="sn" to="ns" label="subnetId" hot/>
+<ve-edge from="prov" to="ns" label="作成を許可"/>
+<ve-edge from="ns" to="gid" label="出力"/>
+</ve-flow>
+<figcaption><span class="fig-n"></span>GitHub 側に渡すのは、最後に出る GitHubId だけです。</figcaption>
+</figure>
+<ol class="steps-cmd">
+<li><div><p>リソースプロバイダーを登録する。<code>Registered</code> になるまで待ちます。</p>
+<pre><code>az provider register --namespace GitHub.Network
+az provider show -n GitHub.Network --query registrationState -o tsv</code></pre></div></li>
+<li><div><p>リソースグループと NSG を作る。受信はすべて拒否します。GitHub からランナーへの受信接続はないためです。</p>
+<pre><code>az group create -n $RG_RUNNER -l $LOC_RUNNER
+az network nsg create -g $RG_RUNNER -n $NSG -l $LOC_RUNNER
+az network nsg rule create -g $RG_RUNNER --nsg-name $NSG -n DenyAllInbound \
+  --priority 4000 --direction Inbound --access Deny --protocol '*' \
+  --source-address-prefixes '*' --destination-address-prefixes '*' \
+  --destination-port-ranges '*'</code></pre></div></li>
+<li><div><p>VNet とサブネットを作り、委任と NSG を付ける。<code>/27</code> は同時 20 本程度まで使えます。</p>
+<pre><code>az network vnet create -g $RG_RUNNER -n $VNET_RUNNER -l $LOC_RUNNER \
+  --address-prefix 10.100.0.0/24 \
+  --subnet-name $SUBNET_RUNNER --subnet-prefixes 10.100.0.0/27
+az network vnet subnet update -g $RG_RUNNER --vnet-name $VNET_RUNNER -n $SUBNET_RUNNER \
+  --delegations GitHub.Network/networkSettings --network-security-group $NSG
+az network vnet subnet show -g $RG_RUNNER --vnet-name $VNET_RUNNER -n $SUBNET_RUNNER \
+  --query defaultOutboundAccess</code></pre>
+<p>最後の結果が <code>false</code> のときだけ、サブネットは private です。その場合は次の NAT Gateway が必須になります。</p></div></li>
+<li><div><p>任意: 送信元 IP を固定したいときは、NAT Gateway を付ける。NAT がなくても、既定の送信アクセスで GitHub に接続できます。</p>
+<pre><code>az network public-ip create -g $RG_RUNNER -n pip-$NAT -l $LOC_RUNNER --sku Standard
+az network nat gateway create -g $RG_RUNNER -n $NAT -l $LOC_RUNNER \
+  --public-ip-addresses pip-$NAT
+az network vnet subnet update -g $RG_RUNNER --vnet-name $VNET_RUNNER -n $SUBNET_RUNNER \
+  --nat-gateway $NAT</code></pre></div></li>
+<li><div><p><code>networkSettings</code> を作り、出力された <code>GitHubId</code> を控える。</p>
+<pre><code>export SUBNET_ID=$(az network vnet subnet show -g $RG_RUNNER \
+  --vnet-name $VNET_RUNNER -n $SUBNET_RUNNER --query id -o tsv)
+az resource create -g $RG_RUNNER -n $NS_NAME \
+  --resource-type GitHub.Network/networkSettings --api-version $API_VERSION \
+  --is-full-object --properties "{
+    \"location\": \"$LOC_RUNNER\",
+    \"properties\": { \"subnetId\": \"$SUBNET_ID\", \"businessId\": \"$DATABASE_ID\" }
+  }" --query tags.GitHubId -o tsv</code></pre></div></li>
+</ol>
+<p>GitHub Docs の IP ベースの NSG テンプレートは、2026-07-01 以降に廃止されています。送信先を絞るときは、Azure Firewall のドメイン (FQDN) ルールを使います。</p>
+<h3>NIC を作るのは GitHub の first-party アプリ。ロール割り当ては要らない</h3>
+<figure>
+<ve-flow label="自分がプロバイダー登録、サブネット委任、networkSettings 作成の 3 つを行うと、Microsoft の first-party アプリ GitHub Actions API が、委任したサブネットの中だけに NIC を作れるようになる。">
+<ve-node id="rp" at="1 1" sub="① 自分が登録">GitHub.Network</ve-node>
+<ve-node id="dl" at="1 2" sub="② 自分が委任">サブネット</ve-node>
+<ve-node id="ns" at="1 3" sub="③ 自分が作成">networkSettings</ve-node>
+<ve-node id="sp" at="2 1" key sub="Microsoft 所有">Actions API</ve-node>
+<ve-node id="nic" at="2 2" sub="待機 VM 用">GHA- の NIC</ve-node>
+<ve-edge from="rp" to="sp" label="SP を作る"/>
+<ve-edge from="ns" to="dl" label="SAL を付ける"/>
+<ve-edge from="sp" to="nic" label="作成" hot/>
+<ve-edge from="dl" to="nic" label="ここだけ"/>
+</ve-flow>
+<figcaption><span class="fig-n"></span>権限は RBAC ではなく、自分が行った 3 つの操作から暗黙に与えられます。</figcaption>
+</figure>
+<div class="ve-table"><table>
+<thead><tr><th>自分の操作</th><th>与えるもの</th></tr></thead>
+<tbody>
+<tr><td>① <code>GitHub.Network</code> の登録</td><td>テナントに「GitHub Actions API」のサービスプリンシパルができる</td></tr>
+<tr><td>② サブネットの委任</td><td>このサブネットの中に限り、NIC を作る許可</td></tr>
+<tr><td>③ <code>networkSettings</code> の作成</td><td>自分のサブネット参加権限が検証され、service association link (SAL) が付く</td></tr>
+</tbody></table></div>
+<p>このアプリの所有テナントは Microsoft で、サードパーティではありません。活動ログでは、NIC の作成者がこのアプリとして記録されます。</p>
+<p>取り消すときは <code>networkSettings</code> を削除します。SAL が外れ、サブネットの委任も外せるようになります。</p>
+<details class="quiz"><summary>確認クイズ (Lab 1)</summary><dl>
+<dt>既存の VM が載っているサブネットを使えますか？</dt><dd>使えません。既存の NIC があると、委任と service association link を付けられません。</dd>
+<dt>Azure Firewall で TLS インスペクションをかけてもよいですか？</dt><dd>いけません。ランナーのサブネットは検査の対象から外します。</dd>
+</dl></details>
+</section>
+
+<section id="lab2">
+<p class="ve-label caps">Lab 2 · GitHub 側 · 15&nbsp;分 · 課金ゼロ</p>
+<h2>サブネットを選ぶのはランナーではなく、ランナーグループ</h2>
+<figure>
+<ve-flow label="GitHubId を network configuration に登録し、それをランナーグループ sys-a に割り当てる。larger runner はそのグループに所属し、許可したリポジトリだけが使える。">
+<ve-node id="gid" at="1 1" sub="Lab 1 の出力">GitHubId</ve-node>
+<ve-node id="cf" at="2 1" sub="Azure 用">network config</ve-node>
+<ve-node id="gp" at="3 1" key sub="sys-a">グループ</ve-node>
+<ve-node id="rn" at="4 1" sub="2 コア">larger runner</ve-node>
+<ve-node id="rp" at="3 2" sub="選択したものだけ">リポジトリ</ve-node>
+<ve-edge from="gid" to="cf" label="登録"/>
+<ve-edge from="cf" to="gp" label="割り当て" hot/>
+<ve-edge from="gp" to="rn" label="所属させる"/>
+<ve-edge from="gp" to="rp" label="利用を許可"/>
+</ve-flow>
+<figcaption><span class="fig-n"></span>同じグループのランナーは、すべて同じサブネットに NIC を置きます。</figcaption>
+</figure>
+<ol class="steps-cmd">
+<li><div><p>Organization の Settings → Hosted compute networking を開く。New network configuration → Azure private network を選びます。</p></div></li>
+<li><div><p>名前を <code>sys-a</code> にする。Add Azure Virtual Network で <code>GitHubId</code> を貼り、もう一度 Add Azure Virtual Network を押す。</p></div></li>
+<li><div><p>Settings → Actions → Runner groups → New runner group を開く。名前は <code>sys-a</code> にします。</p>
+<p>Repository access は Selected repositories で、<code>$REPO</code> だけを選びます。Network configurations で <code>sys-a</code> を選びます。</p></div></li>
+<li><div><p>Settings → Actions → Runners → New runner → New GitHub-hosted runner を開く。</p>
+<p>Platform は Linux x64、Image は Ubuntu、Size は 2 コアにします。Maximum concurrency は 2、Runner group は <code>sys-a</code> です。</p></div></li>
+</ol>
+<details class="quiz"><summary>確認クイズ (Lab 2)</summary><dl>
+<dt>標準ランナー (2 コアの <code>ubuntu-latest</code>) を注入できますか？</dt><dd>できません。対象は larger runner の Ubuntu と Windows だけです。macOS も対象外です。</dd>
+<dt>固定 IP の設定は要りますか？</dt><dd>要りません。private networking は固定 IP と併用できず、閉域の到達にはプライベート IP を使います。</dd>
+</dl></details>
+</section>
+
+<section id="lab3">
+<p class="ve-label caps">Lab 3 · 初回ジョブ · 15&nbsp;分 · 分課金</p>
+<h2>3 つの出力で、ランナーがサブネットの中にいると確かめる</h2>
+<ol class="steps-cmd">
+<li><div><p><code>.github/workflows/lab3-probe.yml</code> を置いて push する。</p>
+<pre><code>name: lab3-probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on:
+      group: sys-a
+    steps:
+      - name: guard
+        run: hostname -I | grep -q '^10\.100\.0\.' || { echo "not in private subnet"; exit 1; }
+      - run: hostname -I
+      - run: curl -s https://api.ipify.org; echo
+      - run: resolvectl status | grep 'DNS Servers'</code></pre></div></li>
+<li><div><p>実行して、送信元 IP を確かめる。NAT を付けた場合は、NAT の公開 IP と一致します。</p>
+<pre><code>gh workflow run lab3-probe.yml -R $ORG/$REPO
+gh run watch -R $ORG/$REPO
+az network public-ip show -g $RG_RUNNER -n pip-$NAT --query ipAddress -o tsv</code></pre></div></li>
+</ol>
+<figure>
+<div class="frame"><svg class="ve-svg" viewBox="0 0 1000 230" aria-label="hostname は 10.100.0.4、外から見た IP は NAT か Microsoft 所有の IP、DNS は Azure の 168.63.129.16 になる">
+<rect class="term" x="20" y="20" width="520" height="190" rx="6"/>
+<rect class="bar" x="20" y="20" width="520" height="26" rx="6"/>
+<text class="src dim" x="40" y="80">$ hostname -I</text>
+<text class="src key" x="300" y="80">10.100.0.4</text>
+<text class="src dim" x="40" y="130">$ curl api.ipify.org</text>
+<text class="src key" x="300" y="130">20.x.x.x</text>
+<text class="src dim" x="40" y="180">$ resolvectl status</text>
+<text class="src key" x="300" y="180">168.63.129.16</text>
+<path class="lead" d="M420 75H600M420 125H600M420 175H600"/>
+<text class="lab" x="610" y="80">NIC はサブネット 10.100.0.0/27 の中</text>
+<text class="lab" x="610" y="130">NAT あり: NAT の IP · なし: 毎回変わる</text>
+<text class="lab" x="610" y="180">DNS は VNet の設定 (Azure DNS)</text>
+</svg></div>
+<figcaption><span class="fig-n"></span>NAT を付けると、送信元 IP も固定されます。これは GitHub の固定 IP 機能ではなく、Azure 側の構成です。</figcaption>
+</figure>
+<p>先頭の <code>guard</code> は、サブネットの外の VM で動いたジョブを止めます。ランナーを作り直した直後は、注入されていない VM でジョブが動くことがあるためです。</p>
+<p>ジョブがなくても、サブネットには <code>GHA-</code> で始まる NIC が 1 つ残ります。次のジョブを待つ待機 VM のもので、正常です。手で消さず、ランナーを削除すれば GitHub が消します。</p>
+<details class="quiz"><summary>確認クイズ (Lab 3)</summary><dl>
+<dt>ジョブが Queued のまま動きません。まず何を見ますか？</dt><dd><code>runs-on</code> のグループ名、グループのリポジトリ許可、グループ内のランナーの有無です。</dd>
+<dt>DNS が 168.63.129.16 なのはなぜですか？</dt><dd>ランナーの NIC が、VNet の DNS 設定に従うからです。カスタム DNS の VNet なら、その値になります。</dd>
+</dl></details>
+</section>
+
+<section id="lab4">
+<p class="ve-label caps">Lab 4 · 閉域に届く · 40&nbsp;分 · PE が課金対象</p>
+<h2>DNS ゾーンをランナー側の VNet にもリンクすると、名前がプライベート IP に変わる</h2>
+<figure>
+<div class="cases">
+<div class="case" data-st="risk"><span class="chip risk">公開 IP</span><h3>標準ランナー</h3>
+<svg class="ve-mini" viewBox="0 0 240 128" aria-label="標準ランナーは公開 IP に解決する。未認証の curl は 401 になる">
+<rect class="bx" x="4" y="40" width="68" height="36"/><text class="t" x="38" y="63">ランナー</text>
+<rect class="bx off" x="80" y="40" width="80" height="36"/><text class="t mono" x="120" y="63">40.79.x.x</text>
+<rect class="bx" x="168" y="40" width="68" height="36"/><text class="t" x="202" y="63">KV</text>
+<path class="ln" d="M72 58H80"/><path class="ln off" d="M160 58H168"/>
+<text class="t mono" x="120" y="110">curl → 401</text>
+</svg></div>
+<div class="case" data-st="ok"><span class="chip ok">10.x = 閉域</span><h3>sys-a のランナー</h3>
+<svg class="ve-mini" viewBox="0 0 240 128" aria-label="sys-a のランナーはプライベート IP に解決し、Key Vault に届いて未認証の 401 が返る">
+<rect class="bx" x="4" y="40" width="68" height="36"/><text class="t" x="38" y="63">ランナー</text>
+<rect class="bx st" x="80" y="40" width="80" height="36"/><text class="t mono" x="120" y="63">10.1.1.4</text>
+<rect class="bx st" x="168" y="40" width="68" height="36"/><text class="t" x="202" y="63">KV</text>
+<path class="ln st" d="M72 58H80"/><path class="ln st" d="M160 58H168"/>
+<text class="t st mono" x="120" y="110">curl → 401</text>
+</svg></div>
+</div>
+<figcaption><span class="fig-n"></span>合否は名前解決の結果で決まります。未認証の curl はどちらも 401 です。</figcaption>
+</figure>
+<ol class="steps-cmd">
+<li><div><p>「システム A」の代わりを Japan East に作る。Key Vault と Storage は公開アクセスを無効にします。</p>
+<pre><code>az group create -n $RG_SYS -l $LOC_SYS
+az network vnet create -g $RG_SYS -n $VNET_SYS -l $LOC_SYS \
+  --address-prefix 10.1.0.0/16 --subnet-name snet-pe --subnet-prefixes 10.1.1.0/24
+export KV=kv-sysa-$RANDOM ST=stsysa$RANDOM
+az keyvault create -g $RG_SYS -n $KV -l $LOC_SYS \
+  --enable-rbac-authorization true --public-network-access Disabled
+az storage account create -g $RG_SYS -n $ST -l $LOC_SYS --sku Standard_LRS \
+  --public-network-access Disabled --allow-shared-key-access false
+az storage container-rm create -g $RG_SYS --storage-account $ST -n tfstate</code></pre></div></li>
+<li><div><p>Private Endpoint を 2 つ作る。</p>
+<pre><code>az network private-endpoint create -g $RG_SYS -n pe-kv -l $LOC_SYS \
+  --vnet-name $VNET_SYS --subnet snet-pe --connection-name kv --group-id vault \
+  --private-connection-resource-id $(az keyvault show -n $KV --query id -o tsv)
+az network private-endpoint create -g $RG_SYS -n pe-st -l $LOC_SYS \
+  --vnet-name $VNET_SYS --subnet snet-pe --connection-name blob --group-id blob \
+  --private-connection-resource-id $(az storage account show -n $ST --query id -o tsv)</code></pre></div></li>
+<li><div><p>Private DNS ゾーンを作り、両方の VNet にリンクする。ランナー側へのリンクを忘れると、名前が公開 IP のままです。</p>
+<pre><code>export VNET_SYS_ID=$(az network vnet show -g $RG_SYS -n $VNET_SYS --query id -o tsv)
+export VNET_RUNNER_ID=$(az network vnet show -g $RG_RUNNER -n $VNET_RUNNER --query id -o tsv)
+for z in privatelink.vaultcore.azure.net privatelink.blob.core.windows.net; do
+  az network private-dns zone create -g $RG_SYS -n $z
+  az network private-dns link vnet create -g $RG_SYS -z $z -n link-sys -v $VNET_SYS_ID -e false
+  az network private-dns link vnet create -g $RG_SYS -z $z -n link-runner -v $VNET_RUNNER_ID -e false
+done
+az network private-endpoint dns-zone-group create -g $RG_SYS --endpoint-name pe-kv \
+  -n default --private-dns-zone privatelink.vaultcore.azure.net --zone-name vault
+az network private-endpoint dns-zone-group create -g $RG_SYS --endpoint-name pe-st \
+  -n default --private-dns-zone privatelink.blob.core.windows.net --zone-name blob</code></pre></div></li>
+<li><div><p>2 つの VNet を双方向にピアリングする。リージョンをまたぐので、グローバルピアリングになります。</p>
+<pre><code>az network vnet peering create -g $RG_RUNNER -n runner-to-sys \
+  --vnet-name $VNET_RUNNER --remote-vnet $VNET_SYS_ID --allow-vnet-access
+az network vnet peering create -g $RG_SYS -n sys-to-runner \
+  --vnet-name $VNET_SYS --remote-vnet $VNET_RUNNER_ID --allow-vnet-access</code></pre></div></li>
+<li><div><p>リポジトリ変数を入れる。</p>
+<pre><code>gh variable set KV_NAME -b $KV -R $ORG/$REPO</code></pre></div></li>
+<li><div><p><code>.github/workflows/lab4-reach.yml</code> を新しく作って push し、実行する。</p>
+<p><code>lab3-probe.yml</code> は上書きせず、そのまま残します。</p>
+<pre><code>name: lab4-reach
+on: workflow_dispatch
+jobs:
+  private:
+    runs-on:
+      group: sys-a
+    steps:
+      - run: getent hosts ${{ vars.KV_NAME }}.vault.azure.net
+      - run: curl -s -o /dev/null -w '%{http_code}\n' "https://${{ vars.KV_NAME }}.vault.azure.net/secrets?api-version=7.4"
+  public:
+    runs-on: ubuntu-latest
+    steps:
+      - run: getent hosts ${{ vars.KV_NAME }}.vault.azure.net
+      - run: curl -s -o /dev/null -w '%{http_code}\n' "https://${{ vars.KV_NAME }}.vault.azure.net/secrets?api-version=7.4"</code></pre>
+<pre><code>gh workflow run lab4-reach.yml -R $ORG/$REPO</code></pre></div></li>
+</ol>
+<h3>OK の基準は getent の IP。curl は 000 でなければよい</h3>
+<div class="ve-table"><table>
+<thead><tr><th>ステップ</th><th>private (sys-a)</th><th>public (ubuntu-latest)</th></tr></thead>
+<tbody>
+<tr><td><code>getent hosts</code></td><td><span class="chip ok">OK</span> <code>10.1.1.x</code> と <code>privatelink</code> の名前</td><td>公開 IP (<code>40.79.x.x</code> など)</td></tr>
+<tr><td><code>curl</code></td><td><span class="chip ok">OK</span> <code>401</code></td><td><code>401</code> (区別には使えない)</td></tr>
+</tbody>
+</table></div>
+<p>private 側が公開 IP なら、DNS ゾーンのリンクが足りません。</p>
+<p>private 側の curl が <code>000</code> なら、ピアリングか NSG で経路が切れています。</p>
+<p>Key Vault は、ネットワークを判定する前に未認証の要求へ 401 を返します。</p>
+<p>そのため公開アクセス無効でも、未認証の curl は公開経路で 401 になります。</p>
+<p>公開経路の拒否 (403 <code>ForbiddenByConnection</code>) は、認証付きの要求で初めて見えます。</p>
+<details class="quiz"><summary>確認クイズ (Lab 4)</summary><dl>
+<dt>ランナー用 VNet をシステムごとに分けるのはなぜですか？</dt><dd>同じ名前の Private DNS ゾーンは、1 つの VNet に 1 つしかリンクできないからです。ゾーンを共通にするなら分けなくて済みます (Lab 6)。</dd>
+<dt>ピアリングを片側だけ作ると、どうなりますか？</dt><dd>状態が Initiated のままで、通信できません。名前は解決できても <code>curl</code> がタイムアウトします。</dd>
+</dl></details>
+</section>
+
+<section id="lab5">
+<p class="ve-label caps">Lab 5 · Terraform · 40&nbsp;分 · 分課金</p>
+<h2>鍵は置かない。OIDC の subject を environment で絞る</h2>
+<figure>
+<ve-flow label="ジョブが OIDC トークンを Entra ID に出し、subject が一致するとアクセストークンを受け取る。Terraform はそれで tfstate と secret を閉域経路で書く。">
+<ve-node id="jb" at="1 1" key sub="env: sys-a">ジョブ</ve-node>
+<ve-node id="en" at="2 1" sub="subject を照合">Entra ID</ve-node>
+<ve-node id="tf" at="3 1" sub="ARM_USE_OIDC">Terraform</ve-node>
+<ve-node id="bl" at="4 1" shape="db" sub="Storage の PE">tfstate</ve-node>
+<ve-node id="kv" at="3 2" sub="Key Vault の PE">secret</ve-node>
+<ve-edge from="jb" to="en" label="OIDC トークン"/>
+<ve-edge from="en" to="tf" label="アクセス権"/>
+<ve-edge from="tf" to="bl" label="state 書込" hot/>
+<ve-edge from="tf" to="kv" label="secret 作成" hot/>
+</ve-flow>
+<figcaption><span class="fig-n"></span>リポジトリにも GitHub にも、Azure の秘密情報は 1 つも残りません。</figcaption>
+</figure>
+<ol class="steps-cmd">
+<li><div><p>ユーザー割り当てマネージド ID を作り、フェデレーション資格情報を付ける。</p>
+<p>subject の先頭は GitHub に聞きます。新しいリポジトリは <code>org@ID/repo@ID</code> の形式です。</p>
+<pre><code>az identity create -g $RG_SYS -n id-gha-sysa
+export CLIENT_ID=$(az identity show -g $RG_SYS -n id-gha-sysa --query clientId -o tsv)
+export PRINCIPAL_ID=$(az identity show -g $RG_SYS -n id-gha-sysa --query principalId -o tsv)
+export SUB_PREFIX=$(gh api repos/$ORG/$REPO/actions/oidc/customization/sub -q .sub_claim_prefix)
+echo $SUB_PREFIX
+az identity federated-credential create -g $RG_SYS --identity-name id-gha-sysa -n gh-sysa \
+  --issuer https://token.actions.githubusercontent.com \
+  --subject "${SUB_PREFIX}:environment:sys-a" \
+  --audiences api://AzureADTokenExchange</code></pre>
+<p>zsh では <code>$REPO:e</code> が拡張子の修飾子として働きます。変数の直後に <code>:</code> を書くときは <code>${REPO}</code> と囲みます。</p></div></li>
+<li><div><p>ロールを 3 つ割り当てる。Key Vault の参照には、データプレーンとは別に Reader が要ります。</p>
+<pre><code>for r in "Key Vault Secrets Officer:$(az keyvault show -n $KV --query id -o tsv)" \
+         "Storage Blob Data Contributor:$(az storage account show -n $ST --query id -o tsv)" \
+         "Reader:$(az group show -n $RG_SYS --query id -o tsv)"; do
+  az role assignment create --assignee-object-id $PRINCIPAL_ID \
+    --assignee-principal-type ServicePrincipal --role "${r%%:*}" --scope "${r#*:}"
+done</code></pre></div></li>
+<li><div><p>environment <code>sys-a</code> を作り、変数を入れる。ID は秘密情報ではないので、変数で足ります。</p>
+<pre><code>gh api -X PUT repos/$ORG/$REPO/environments/sys-a
+for kv in AZURE_CLIENT_ID=$CLIENT_ID AZURE_TENANT_ID=$TENANT_ID \
+          AZURE_SUBSCRIPTION_ID=$SUBSCRIPTION_ID ST_NAME=$ST RG_NAME=$RG_SYS; do
+  gh variable set ${kv%%=*} -b ${kv#*=} -e sys-a -R $ORG/$REPO
+done</code></pre></div></li>
+<li><div><p><code>lab5/main.tf</code> を置く。権限を絞った ID なので、プロバイダーの自動登録は止めます。</p>
+<pre><code>terraform {
+  required_providers {
+    azurerm = { source = "hashicorp/azurerm", version = "~&gt; 4.0" }
+  }
+  backend "azurerm" {
+    container_name   = "tfstate"
+    key              = "sys-a.tfstate"
+    use_oidc         = true
+    use_azuread_auth = true
+  }
+}
+
+provider "azurerm" {
+  features {}
+  use_oidc                        = true
+  resource_provider_registrations = "none"
+}
+
+variable "kv_name" {}
+variable "rg_name" {}
+
+data "azurerm_key_vault" "kv" {
+  name                = var.kv_name
+  resource_group_name = var.rg_name
+}
+
+resource "azurerm_key_vault_secret" "hello" {
+  name         = "hello"
+  value        = "from-private-runner"
+  key_vault_id = data.azurerm_key_vault.kv.id
+}</code></pre></div></li>
+<li><div><p><code>.github/workflows/lab5-apply.yml</code> を置いて実行する。</p>
+<pre><code>name: lab5-apply
+on: workflow_dispatch
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  apply:
+    runs-on:
+      group: sys-a
+    environment: sys-a
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: "true"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=lab5 init -backend-config="storage_account_name=${{ vars.ST_NAME }}"
+      - run: terraform -chdir=lab5 apply -auto-approve -var kv_name=${{ vars.KV_NAME }} -var rg_name=${{ vars.RG_NAME }}</code></pre></div></li>
+<li><div><p>ジョブのログで、apply の結果を確かめる。</p>
+<pre><code>gh run view -R $ORG/$REPO --log | grep -E 'Successfully configured|Apply complete'</code></pre>
+<p>次の 2 行が出れば OK です。</p>
+<pre><code>Successfully configured the backend "azurerm"!
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.</code></pre></div></li>
+<li><div><p>手元の PC から、secret ができたことを管理プレーンで確かめる。</p>
+<p>ARM 経由なので、公開アクセス無効でも名前と作成日時は読めます。値は返りません。</p>
+<pre><code>az rest --method get \
+  --url "https://management.azure.com$(az keyvault show -n $KV --query id -o tsv)/secrets/hello?api-version=2023-07-01" \
+  --query "{name:name, created:properties.attributes.created}"</code></pre></div></li>
+<li><div><p>同じ secret をデータプレーンで読み、手元からは拒否されることを確かめる。</p>
+<pre><code>az keyvault secret show --vault-name $KV -n hello
+az storage blob list --account-name $ST -c tfstate --auth-mode login -o table</code></pre>
+<p>Key Vault は <code>Forbidden</code> を返します。理由は「Public network access is disabled」です。</p>
+<p>Storage は「The request may be blocked by network rules」というエラーを返します。</p>
+<p>ポータルの「シークレット」画面も、同じ理由で一覧を表示できません。</p></div></li>
+<li><div><p>ワークフローをもう一度実行し、tfstate を読み戻せることを確かめる。</p>
+<pre><code>gh workflow run lab5-apply.yml -R $ORG/$REPO</code></pre>
+<p><code>No changes.</code> が出れば OK です。閉域の Storage から state を読めています。</p></div></li>
+</ol>
+<div class="ve-table"><table>
+<thead><tr><th>確認</th><th>どこから</th><th>OK の結果</th></tr></thead>
+<tbody>
+<tr><td>apply のログ</td><td>sys-a のランナー</td><td><span class="chip ok">OK</span> <code>1 added</code></td></tr>
+<tr><td>secret の名前</td><td>手元 (管理プレーン)</td><td><span class="chip ok">OK</span> <code>hello</code> と作成日時</td></tr>
+<tr><td>secret の値・blob</td><td>手元 (データプレーン)</td><td><span class="chip ok">OK</span> 拒否される</td></tr>
+<tr><td>2 回目の apply</td><td>sys-a のランナー</td><td><span class="chip ok">OK</span> <code>No changes.</code></td></tr>
+</tbody>
+</table></div>
+<p><code>AADSTS700213</code> が出たら、subject が一致していません。エラーにある <code>assertion subject</code> を、資格情報にそのまま使います。</p>
+<details class="quiz"><summary>確認クイズ (Lab 5)</summary><dl>
+<dt>subject に environment を含めるのはなぜですか？</dt><dd>environment の保護ルール (承認者など) を通ったジョブだけが、Azure の権限を得られるからです。</dd>
+<dt><code>id-token: write</code> を付けると、リポジトリに書き込めますか？</dt><dd>書き込めません。OIDC トークンの取得だけを許可します。</dd>
+</dl></details>
+</section>
+
+<section id="lab6">
+<p class="ve-label caps">Lab 6 · システムを増やす · 15&nbsp;分 · 読み物</p>
+<h2>ランナー用 VNet を 1:1 で作るかは、DNS ゾーンの持ち方で決まる</h2>
+<p>1:1 は必須ではありません。</p>
+<p>Private DNS ゾーンをシステムごとに持つなら、パターン A になります。</p>
+<p>同じ名前のゾーンは、1 つの VNet に 1 つしかリンクできないからです。</p>
+<p>DNS ゾーンを基盤側で 1 つにまとめるなら、パターン B で足ります。</p>
+<figure>
+<div class="frame"><svg class="ve-svg" viewBox="0 0 1040 400" aria-label="パターン A。グループ sys-a と sys-b が、それぞれ専用のランナー用 VNet に NIC を置く。ランナー用 VNet はそれぞれのシステム VNet とピアリングし、システム専用の DNS ゾーンにリンクする。">
+<rect class="ve-bnd" x="20" y="30" width="190" height="350"/>
+<text class="ve-bnd-t" x="32" y="50">GitHub 組織</text>
+<rect class="ve-bnd" x="270" y="30" width="300" height="160"/>
+<text class="ve-bnd-t" x="282" y="50">vnet-ghrunner-sysa · West</text>
+<rect class="ve-bnd" x="270" y="220" width="300" height="160"/>
+<text class="ve-bnd-t" x="282" y="240">vnet-ghrunner-sysb · West</text>
+<rect class="ve-bnd" x="690" y="30" width="330" height="160"/>
+<text class="ve-bnd-t" x="702" y="50">vnet-sysa · Japan East</text>
+<rect class="ve-bnd" x="690" y="220" width="330" height="160"/>
+<text class="ve-bnd-t" x="702" y="240">vnet-sysb · Japan East</text>
+<path class="ve-e" d="M195 113H290"/>
+<text class="ve-el" x="242" y="104">NIC</text>
+<path class="ve-e" d="M195 303H290"/>
+<text class="ve-el" x="242" y="294">NIC</text>
+<path class="ve-e is-hot" d="M550 95H710"/>
+<text class="ve-el" x="630" y="86">ピアリング</text>
+<path class="ve-e is-hot" d="M550 285H710"/>
+<text class="ve-el" x="630" y="276">ピアリング</text>
+<path class="ve-e" d="M710 150H570"/>
+<text class="ve-el" x="630" y="141">リンク</text>
+<path class="ve-e" d="M710 340H570"/>
+<text class="ve-el" x="630" y="331">リンク</text>
+<g class="ve-n is-key"><rect class="sh" x="35" y="85" width="160" height="56" rx="6"/><text x="115" y="108">グループ sys-a</text><text class="sub" x="115" y="129">runs-on: sys-a</text></g>
+<g class="ve-n is-key"><rect class="sh" x="35" y="275" width="160" height="56" rx="6"/><text x="115" y="298">グループ sys-b</text><text class="sub" x="115" y="319">runs-on: sys-b</text></g>
+<g class="ve-n"><rect class="sh" x="290" y="70" width="260" height="56" rx="6"/><text x="420" y="93">snet-gh-runner</text><text class="sub" x="420" y="114">10.100.0.0/27 · 委任</text></g>
+<g class="ve-n"><rect class="sh" x="290" y="260" width="260" height="56" rx="6"/><text x="420" y="283">snet-gh-runner</text><text class="sub" x="420" y="304">10.100.1.0/27 · 委任</text></g>
+<g class="ve-n"><rect class="sh" x="710" y="62" width="290" height="56" rx="6"/><text x="855" y="85">kv-a の PE</text><text class="sub" x="855" y="106">10.1.1.4</text></g>
+<g class="ve-n"><rect class="sh" x="710" y="124" width="290" height="56" rx="6"/><text x="855" y="147">DNS ゾーン (A 専用)</text><text class="sub" x="855" y="168">privatelink.vaultcore.azure.net</text></g>
+<g class="ve-n"><rect class="sh" x="710" y="250" width="290" height="56" rx="6"/><text x="855" y="273">kv-b の PE</text><text class="sub" x="855" y="294">10.2.1.4</text></g>
+<g class="ve-n"><rect class="sh" x="710" y="314" width="290" height="56" rx="6"/><text x="855" y="337">DNS ゾーン (B 専用)</text><text class="sub" x="855" y="358">privatelink.vaultcore.azure.net</text></g>
+</svg></div>
+<figcaption><span class="fig-n"></span>パターン A: ランナー用 VNet を、システムと 1:1 で作ります。DNS ゾーンがシステムごとにあるので、ランナー用 VNet も分けます。</figcaption>
+</figure>
+<figure>
+<div class="frame"><svg class="ve-svg" viewBox="0 0 1040 420" aria-label="パターン B。1 つのランナー用 VNet にシステムごとのサブネットを作る。各サブネットは自システムの PE にだけ届き、他システムへは NSG で拒否する。DNS ゾーンは共通の 1 つを全 VNet にリンクする。">
+<rect class="ve-bnd" x="20" y="30" width="190" height="280"/>
+<text class="ve-bnd-t" x="32" y="50">GitHub 組織</text>
+<rect class="ve-bnd" x="270" y="30" width="300" height="280"/>
+<text class="ve-bnd-t" x="282" y="50">vnet-ghrunner · Japan West</text>
+<rect class="ve-bnd" x="690" y="30" width="330" height="120"/>
+<text class="ve-bnd-t" x="702" y="50">vnet-sysa · Japan East</text>
+<rect class="ve-bnd" x="690" y="190" width="330" height="120"/>
+<text class="ve-bnd-t" x="702" y="210">vnet-sysb · Japan East</text>
+<path class="ve-e" d="M195 98H290"/>
+<text class="ve-el" x="242" y="89">NIC</text>
+<path class="ve-e" d="M195 248H290"/>
+<text class="ve-el" x="242" y="239">NIC</text>
+<path class="ve-e is-hot" d="M550 98H710"/>
+<text class="ve-el" x="630" y="89">ピアリング</text>
+<path class="ve-e is-hot" d="M550 258H710"/>
+<text class="ve-el" x="630" y="280">ピアリング</text>
+<path class="ve-e is-async" d="M550 116H630V238H710"/>
+<text class="ve-x" x="630" y="182">✕</text>
+<text class="ve-el r" x="644" y="186">NSG で拒否</text>
+<path class="ve-e" d="M520 345V310"/>
+<text class="ve-el r" x="528" y="332">リンク</text>
+<path class="ve-e" d="M780 345V310"/>
+<text class="ve-el r" x="788" y="332">リンク</text>
+<g class="ve-n is-key"><rect class="sh" x="35" y="70" width="160" height="56" rx="6"/><text x="115" y="93">グループ sys-a</text><text class="sub" x="115" y="114">runs-on: sys-a</text></g>
+<g class="ve-n is-key"><rect class="sh" x="35" y="220" width="160" height="56" rx="6"/><text x="115" y="243">グループ sys-b</text><text class="sub" x="115" y="264">runs-on: sys-b</text></g>
+<g class="ve-n"><rect class="sh" x="290" y="70" width="260" height="56" rx="6"/><text x="420" y="93">snet-sysa</text><text class="sub" x="420" y="114">10.100.0.0/27 · NSG A</text></g>
+<g class="ve-n"><rect class="sh" x="290" y="220" width="260" height="56" rx="6"/><text x="420" y="243">snet-sysb</text><text class="sub" x="420" y="264">10.100.0.32/27 · NSG B</text></g>
+<g class="ve-n"><rect class="sh" x="710" y="70" width="290" height="56" rx="6"/><text x="855" y="93">kv-a の PE</text><text class="sub" x="855" y="114">10.1.1.4</text></g>
+<g class="ve-n"><rect class="sh" x="710" y="230" width="290" height="56" rx="6"/><text x="855" y="253">kv-b の PE</text><text class="sub" x="855" y="274">10.2.1.4</text></g>
+<g class="ve-n"><rect class="sh" x="440" y="345" width="420" height="56" rx="6"/><text x="650" y="368">共通 Private DNS ゾーン</text><text class="sub" x="650" y="389">privatelink.vaultcore.azure.net · kv-a と kv-b</text></g>
+</svg></div>
+<figcaption><span class="fig-n"></span>パターン B: ランナー用 VNet は 1 つ。サブネットと NSG でシステムを分けます。ピアリングは VNet 単位なので、NSG がないと他システムにも届きます。</figcaption>
+</figure>
+<div class="ve-table"><table>
+<thead><tr><th></th><th>A: システムごと (1:1)</th><th>B: 共有 + 共通 DNS</th></tr></thead>
+<tbody>
+<tr><td>ランナー用 VNet</td><td>システムの数</td><td>1 つ</td></tr>
+<tr><td>委任サブネット・<code>networkSettings</code></td><td>システムの数</td><td>システムの数</td></tr>
+<tr><td>ランナーグループ</td><td>システムの数</td><td>システムの数</td></tr>
+<tr><td>ピアリング</td><td>システムの数</td><td>システムの数</td></tr>
+<tr><td>Private DNS ゾーン</td><td>システムごと</td><td>サービスごとに 1 つ</td></tr>
+<tr><td>他システムとの分離</td><td><span class="chip ok">VNet</span> 経路がない</td><td><span class="chip warn">NSG</span> 規則で拒否</td></tr>
+<tr><td>向く場面</td><td>システムごとにチームが DNS を持つ</td><td>基盤チームが DNS を一元管理する</td></tr>
+</tbody></table></div>
+<h3>どちらでも、ID はシステムごとに分ける</h3>
+<p>マネージド ID、フェデレーション資格情報、environment は、どちらのパターンでもシステムの数だけ作ります。</p>
+<p>Azure の権限を決めるのは ID です。ネットワークの分離は、その外側の守りです。</p>
+<p>B ではサブネットの NSG に、他システムの VNet 宛てを拒否する送信規則を入れます。</p>
+<p>Azure 側は Terraform のモジュール 1 つにまとめます。GitHub 側は <code>integrations/github</code> プロバイダーで管理できるか、事前に確かめてください。</p>
+<p>VNet のフェイルオーバー (予備サブネット) はパブリックプレビューです。本番で使う前に仕様を確かめます。</p>
+</section>
+
+<section id="trouble" class="appendix">
+<p class="ve-label caps">付録 · Lab 1〜6 で困ったとき</p>
+<h2>まず名前解決を見る。次に経路、最後に権限</h2>
+<div class="ve-table"><table>
+<thead><tr><th>症状</th><th>原因</th><th>確認すること</th></tr></thead>
+<tbody>
+<tr><td><span class="chip warn">Queued のまま</span></td><td>グループ名、リポジトリ許可、ランナーなし</td><td><code>runs-on.group</code> と Runner groups の設定</td></tr>
+<tr><td><span class="chip risk">ランナーが起動しない</span></td><td>IP 不足、委任なし、private サブネットで送信経路なし</td><td>サブネットの空き IP、委任、<code>defaultOutboundAccess</code></td></tr>
+<tr><td><span class="chip warn">NIC があるのに 10&nbsp;分以上 Queued</span></td><td>最初の VM が登録に失敗したまま止まっている</td><td>ランナーを削除して作り直す</td></tr>
+<tr><td><span class="chip risk">guard で失敗</span></td><td>注入されていない VM で動いた (作り直した直後)</td><td>NIC がサブネットに出てから再実行</td></tr>
+<tr><td><span class="chip risk">名前が公開 IP</span></td><td>DNS ゾーンがランナー側にリンクされていない</td><td><code>link-runner</code> と DNS ゾーングループ</td></tr>
+<tr><td><span class="chip risk">403 ForbiddenByConnection</span></td><td>公開経路で届いている</td><td>上の DNS を直す</td></tr>
+<tr><td><span class="chip warn">curl がタイムアウト</span></td><td>ピアリングが片側だけ、NSG</td><td>ピアリングの状態が Connected か</td></tr>
+<tr><td><span class="chip risk">AADSTS700213</span></td><td>subject が一致しない</td><td>エラーの <code>assertion subject</code></td></tr>
+<tr><td><span class="chip warn">tfstate で 403</span></td><td>データプレーンのロールがない、反映待ち</td><td>Storage Blob Data Contributor、数分待つ</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="cleanup">
+<p class="ve-label caps">付録 · 後片付け</p>
+<h2>GitHub 側の構成を先に消す。サブネットはロックされている</h2>
+<p>すべてコマンドで消せます。Lab 0 の変数を入れたシェルで、上から順に実行します。</p>
+<ol class="steps-cmd">
+<li><div><p>トークンに削除用の権限を足す。</p>
+<pre><code>gh auth refresh -h github.com -s admin:org,manage_runners:org,write:network_configurations</code></pre></div></li>
+<li><div><p>消す対象の ID を名前から引く。3 つとも値が出ることを確かめます。</p>
+<pre><code>export RUNNER_ID=$(gh api orgs/$ORG/actions/hosted-runners -q '.runners[] | select(.name=="sys-a") | .id')
+export GROUP_ID=$(gh api orgs/$ORG/actions/runner-groups -q '.runner_groups[] | select(.name=="sys-a") | .id')
+export NETCFG_ID=$(gh api orgs/$ORG/settings/network-configurations -q '.network_configurations[] | select(.name=="sys-a") | .id')
+echo "$RUNNER_ID / $GROUP_ID / $NETCFG_ID"</code></pre></div></li>
+<li><div><p>larger runner を削除し、一覧から消えるまで待つ。</p>
+<p>削除は非同期です。消える前に次へ進むと、グループの削除が失敗します。</p>
+<pre><code>gh api -X DELETE orgs/$ORG/actions/hosted-runners/$RUNNER_ID
+until ! gh api orgs/$ORG/actions/hosted-runners -q '.runners[].id' | grep -qx "$RUNNER_ID"; do
+  echo "deleting..."; sleep 15
+done</code></pre></div></li>
+<li><div><p>ランナーグループと network configuration を削除する。</p>
+<pre><code>gh api -X DELETE orgs/$ORG/actions/runner-groups/$GROUP_ID
+gh api -X DELETE orgs/$ORG/settings/network-configurations/$NETCFG_ID</code></pre></div></li>
+<li><div><p>待機 VM の NIC (<code>GHA-</code> で始まる名前) が消えるまで待つ。</p>
+<p>NIC はランナー用のリソースグループにあります。消えるまで数分かかります。</p>
+<pre><code>until [ -z "$(az network nic list -g $RG_RUNNER --query "[?starts_with(name,'GHA-')].name" -o tsv)" ]; do
+  echo "waiting for NIC..."; sleep 30
+done</code></pre></div></li>
+<li><div><p><code>networkSettings</code> を削除する。これでサブネットのロック (service association link) が外れます。</p>
+<pre><code>az resource delete -g $RG_RUNNER -n $NS_NAME \
+  --resource-type GitHub.Network/networkSettings --api-version $API_VERSION</code></pre></div></li>
+<li><div><p>リソースグループを消し、論理削除された Key Vault を完全に消す。</p>
+<p>マネージド ID とロール割り当ても、リソースグループと一緒に消えます。</p>
+<pre><code>az group delete -n $RG_SYS --yes
+az group delete -n $RG_RUNNER --yes
+az keyvault purge -n $KV</code></pre></div></li>
+<li><div><p>リポジトリの environment と変数を消す。リポジトリごと消すなら、この手順は不要です。</p>
+<pre><code>gh api -X DELETE repos/$ORG/$REPO/environments/sys-a
+gh variable delete KV_NAME -R $ORG/$REPO</code></pre></div></li>
+<li><div><p>残っていないことを確かめる。すべて空か <code>false</code> なら完了です。</p>
+<pre><code>gh api orgs/$ORG/actions/hosted-runners -q '.runners[].name'
+gh api orgs/$ORG/settings/network-configurations -q '.network_configurations[].name'
+az group exists -n $RG_RUNNER; az group exists -n $RG_SYS
+az keyvault list-deleted --query "[?name=='$KV'].name" -o tsv</code></pre></div></li>
+</ol>
+</section>
+
+<section id="wrap">
+<p class="ve-label caps">まとめ</p>
+<h2>持ち帰るのは 3 つだけ</h2>
+<ol class="take">
+<li><span><b>来るのは NIC だけ。固定 IP は要らない</b>プライベート IP で Private Endpoint に届きます。</span></li>
+<li><span><b>1 システム = 1 グループ・1 サブネット・1 ID</b>DNS と権限を、そのシステムの中で閉じます。</span></li>
+<li><span><b>Japan East は非対応。Japan West からピアリングで届かせる</b>DNS ゾーンはランナー側の VNet にもリンクします。</span></li>
+</ol>
+</section>
+
+<section class="sources" aria-label="Sources">
+<p class="ve-label caps">出典</p>
+<ul>
+<li><a href="https://docs.github.com/en/organizations/managing-organization-settings/about-azure-private-networking-for-github-hosted-runners-in-your-organization">About Azure private networking for GitHub-hosted runners in your organization</a></li>
+<li><a href="https://docs.github.com/en/organizations/managing-organization-settings/configuring-private-networking-for-github-hosted-runners-in-your-organization">Configuring private networking for GitHub-hosted runners in your organization</a></li>
+<li><a href="https://docs.github.com/en/actions/how-tos/manage-runners/larger-runners/manage-larger-runners">Managing larger runners</a> · <a href="https://docs.github.com/en/actions/how-tos/manage-runners/larger-runners/use-larger-runners">Running jobs on larger runners</a> · <a href="https://docs.github.com/en/actions/reference/runners/larger-runners">Larger runners reference</a></li>
+<li><a href="https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure">Configuring OpenID Connect in Azure</a></li>
+<li><a href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access">Default outbound access in Azure</a></li>
+</ul>
+</section>
+</main>
+<script>
+document.querySelectorAll('main pre, section pre').forEach(function(pre){
+  if(pre.closest('.cp'))return;
+  var wrap=document.createElement('div');wrap.className='cp';
+  pre.parentNode.insertBefore(wrap,pre);wrap.appendChild(pre);
+  var b=document.createElement('button');b.type='button';b.className='cp-btn';b.textContent='コピー';
+  b.setAttribute('aria-label','コードをコピー');
+  b.addEventListener('click',function(){
+    var text=pre.innerText.replace(/\n$/,'');
+    var ok=function(){b.textContent='コピー済み';b.classList.add('done');setTimeout(function(){b.textContent='コピー';b.classList.remove('done');},1500);};
+    var fallback=function(){var t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){}document.body.removeChild(t);};
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(ok,fallback);}else{fallback();}
+  });
+  wrap.appendChild(b);
+});
+</script>
+</body>
+</html>
