@@ -27,6 +27,7 @@
 #
 # 使い方:
 #   source scripts/00-env.sh
+#   ./scripts/dd-logs-index.sh list                      # インデックス名の一覧
 #   ./scripts/dd-logs-index.sh show
 #   ./scripts/dd-logs-index.sh backup > /tmp/idx.json     # 第 8 章で戻すため必須
 #   ./scripts/dd-logs-index.sh exclude-add 'noisy-vaultget' '@operationName:VaultGet' 90
@@ -64,6 +65,37 @@ put_index() {
 }
 
 case "${MODE}" in
+list)
+  # インデックス名が分からないときに最初に叩く。
+  #
+  # この教材は DD_LOGS_INDEX=main を既定にしているが、
+  # 組織によって名前が違うことがある。まずここで実際の名前を確認する。
+  echo "=== この組織のログインデックス一覧 ==="
+  echo
+
+  dd_api GET /api/v1/logs/config/indexes \
+    | jq -r '
+        if ((.indexes // []) | length) == 0 then
+          "  (インデックスがありません)"
+        else
+          (.indexes // [])[]
+          | "  " + .name
+            + "   保持 " + ((.num_retention_days // "-") | tostring) + " 日"
+            + (if .daily_limit then "   日次上限 " + (.daily_limit | tostring) else "" end)
+        end
+      '
+
+  cat <<EOT
+
+ℹ 使いたいインデックスが '${INDEX}' と違う場合は、
+  scripts/00-env.sh の DD_LOGS_INDEX をその名前に変えてください。
+
+  一覧が空の場合、まだログを 1 件も送っていない可能性があります。
+  Lab 1 の ./scripts/dd-send-log.sh simple を先に実行してください。
+
+EOT
+  exit 0
+  ;;
 show)
   echo "=== インデックス '${INDEX}' の現在の設定 ==="
   echo
@@ -276,7 +308,7 @@ restore)
   ;;
 
 *)
-  die "使い方: $0 {show|backup|exclude-add|exclude-toggle|exclude-remove|retention|daily-limit|restore}"
+  die "使い方: $0 {list|show|backup|exclude-add|exclude-toggle|exclude-remove|retention|daily-limit|restore}"
   ;;
 esac
 

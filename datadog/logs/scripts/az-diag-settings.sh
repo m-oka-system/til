@@ -27,11 +27,13 @@ MODE="${1:-list}"
 # 出力形式: <設定名>\t<リソース名>\t<リソース ID>
 list_for_resource() {
   local rid="$1"
+  # az のレスポンスは配列 [...] のことも {"value":[...]} のこともある。
+  # `.value` を配列に適用すると jq がエラーになるので `.value?` で退避する。
   az monitor diagnostic-settings list --resource "${rid}" -o json 2>/dev/null \
     | jq -r --arg rid "${rid}" '
-        (.value // .)[]?
+        (.value? // .)[]?
         | .name + "\t" + ($rid | split("/") | last) + "\t" + $rid
-      ' 2>/dev/null || true
+      ' || true
 }
 
 ########################################

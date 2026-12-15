@@ -47,7 +47,7 @@ case "${MODE}" in
 simple)
   # 最小のログ。message だけでも通る。
   # ただし status も service も付けていないので、
-  # Log Explorer では灰色の info として表示され、Service 欄は空になる。
+  # Log Explorer では既定値の info (青) として表示される。
   BODY="$(jq -n --arg s "${SRC}" --arg h "${HOST}" '[
     {
       ddsource: $s,
@@ -71,12 +71,12 @@ attrs)
     {
       ddsource: $s, hostname: $h, service: "lab1-status",
       status: "info",
-      message: "status=info のログ。Log Explorer では灰色で表示される。"
+      message: "status=info のログ。Log Explorer では青で表示される。"
     },
     {
       ddsource: $s, hostname: $h, service: "lab1-status",
       status: "warn",
-      message: "status=warn のログ。黄色で表示される。"
+      message: "status=warn のログ。オレンジで表示される。"
     },
     {
       ddsource: $s, hostname: $h, service: "lab1-status",
@@ -108,11 +108,16 @@ broken)
   #
   # 失敗の形を先に見ておくと、Lab 2 で本物の Azure ログが
   # 思った形で入らなかったときに原因を切り分けられる。
+  #
+  # ⚠ status の解釈は「先頭文字の前方一致 (大文字小文字を区別しない)」である。
+  #    err→error / w→warning / i→info / c→critical / f→emerg /
+  #    o または s→OK / それ以外→info
+  #    つまり "ERR" は正しく error になる。間違った値でも何かにマッピングされる。
   BODY="$(jq -n --arg s "${SRC}" --arg h "${HOST}" '[
     {
       ddsource: $s, hostname: $h, service: "lab1-broken",
-      status: "ERR",
-      message: "status に非標準の値 ERR を入れた。status remapper が解釈できず灰色になる。"
+      status: "SEVERE",
+      message: "status に SEVERE を入れた。先頭が s なので OK 扱いになる。"
     },
     {
       ddsource: $s, hostname: $h, service: "lab1-broken",
@@ -127,12 +132,17 @@ broken)
     {
       ddsource: $s, hostname: $h, service: "lab1-broken",
       status: "info",
-      msg: "キー名を message ではなく msg にした。本文として扱われず属性になる。"
+      msg: "キー名を message ではなく msg にした。それでも本文として表示される。"
     }
   ]')"
   echo "ℹ これから「わざと間違ったログ」を送ります。"
   echo "  送信自体は成功します (202)。壊れるのは Datadog 側の見え方です。"
-  echo "  2 本目は message を省略しているので本文が空になります。"
+  echo
+  echo "  Log Explorer で service:lab1-broken を開き、次を確認してください。"
+  echo "    1 本目 SEVERE   : 行の色が赤ではなく緑 (OK) になっていないか"
+  echo "    2 本目 (本文なし): 本文の欄に JSON がそのまま出ていないか"
+  echo "    3 本目 ddtags   : env:study で絞り込めるか (絞り込めないのが正解)"
+  echo "    4 本目 msg      : 本文として表示されてしまっていないか"
   echo
   show_and_send "わざと間違えた 4 本" "${BODY}"
   ;;

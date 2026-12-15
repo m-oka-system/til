@@ -32,15 +32,18 @@ EOT
 # 1. フォワーダー用の Storage Account
 ########################################
 
-echo "--- 1. フォワーダー用の Storage Account ---"
+echo "--- 1. Storage Account (2 種類ある) ---"
+echo
+echo "  ddlogstorage* : あなたのリソースログの中継地点 (コンテナ dd-forwarder)"
+echo "  lfostorage*   : コントロールプレーンの状態 (コンテナ control-plane-cache)"
 echo
 echo "  Datadog は転送先に Event Hub ではなく Storage Account を使います。"
 echo "  公式も「save costs by using a storage account rather than an event hub」"
-echo "  と書いており、名前は ddlogstorage で始まります。"
+echo "  と書いています。"
 echo
 
 DDSTORAGE="$(az storage account list \
-  --query "[?starts_with(name, 'ddlogstorage')].{name:name, rg:resourceGroup, loc:location}" \
+  --query "[?starts_with(name, 'ddlogstorage') || starts_with(name, 'lfostorage')].{name:name, rg:resourceGroup, loc:location}" \
   -o json 2>/dev/null || echo '[]')"
 
 if [[ "$(echo "${DDSTORAGE}" | jq 'length')" -eq 0 ]]; then
@@ -62,9 +65,15 @@ echo "  2026-08-03 以降の新規デプロイは Container Apps jobs で動き�
 echo "  それより前に作ったものは Azure Functions のコントロールプレーンのままで、"
 echo "  更新しても自動では変わりません (移行スクリプトが別にあります)。"
 echo
-echo "  役割は 2 つに分かれています:"
-echo "    コントロールプレーン : リソースを discover して診断設定を付ける。1 つ"
-echo "    フォワーダー         : Storage を読んで Datadog に送る。リージョンごと"
+echo "  役割ごとに別のジョブになっています:"
+echo "    resources-task      リソースを列挙する          (5 分ごと)"
+echo "    diag-settings-task  診断設定を付ける            (5 分ごと)"
+echo "    scaling-task        フォワーダーをスケールする   (5 分ごと)"
+echo "    deployer-task       フォワーダーをデプロイする   (30 分ごと)"
+echo "    dd-log-forwarder    ログを Datadog に送る本体    (1 分ごと / リージョンごと)"
+echo
+echo "  前 4 つはジョブごとの SystemAssigned マネージド ID で Azure を操作します。"
+echo "  dd-log-forwarder だけは ID を持たず、API キーで Datadog に送ります。"
 echo
 
 if ! az containerapp job list -o none 2>/dev/null; then
@@ -77,13 +86,13 @@ if ! az containerapp job list -o none 2>/dev/null; then
 EOT
 else
   JOBS="$(az containerapp job list \
-    --query '[].{name:name, rg:resourceGroup, loc:location, trigger:properties.configuration.triggerType}' \
+    --query '[].{name:name, rg:resourceGroup, loc:location, cron:properties.configuration.scheduleTriggerConfig.cronExpression}' \
     -o json 2>/dev/null || echo '[]')"
 
   if [[ "$(echo "${JOBS}" | jq 'length')" -eq 0 ]]; then
     echo "  (見つかりません)"
   else
-    echo "${JOBS}" | jq -r '.[] | "  " + .loc + "  " + .rg + "  " + (.trigger // "-") + "  " + .name'
+    echo "${JOBS}" | jq -r '.[] | "  " + .loc + "  " + ((.cron // "-") | . + (" " * (12 - length))) + "  " + .name'
     echo
     echo "  件数: $(echo "${JOBS}" | jq 'length')"
   fi
@@ -108,7 +117,7 @@ if [[ -z "${KV_ID}" ]]; then
   echo "  terraform output が取れません。terraform apply 済みか確認してください。"
 else
   DIAG="$(az monitor diagnostic-settings list --resource "${KV_ID}" -o json 2>/dev/null || echo '{"value":[]}')"
-  DIAG_COUNT="$(echo "${DIAG}" | jq '(.value // .) | length')"
+  DIAG_COUNT="$(echo "${DIAG}" | jq '(.value? // .) | length')"
 
   if [[ "${DIAG_COUNT}" -eq 0 ]]; then
     cat <<'EOT'
@@ -125,7 +134,7 @@ else
 EOT
   else
     echo "${DIAG}" | jq -r '
-      (.value // .)[]
+      (.value? // .)[]
       | "  名前: " + .name
         + "\n    転送先 Storage : " + ((.storageAccountId // "-") | split("/") | last)
         + "\n    有効なカテゴリ : " + ([(.logs // [])[] | select(.enabled) | .category // .categoryGroup] | join(", ") | if . == "" then "(なし)" else . end)

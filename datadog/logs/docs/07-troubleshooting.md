@@ -75,6 +75,33 @@ flowchart TD
 
 ---
 
+## 7-1-2. その前に: 検索の書き方を疑う
+
+> [!WARNING]
+> **「届かない」の多くは、検索クエリの誤りです。**
+>
+> Azure の診断ログは **`message` (本文) が空**で届きます。
+> 中身はすべて属性に入るため、**フリーテキスト検索が効きません**。
+>
+> | クエリ | 結果 |
+> | --- | --- |
+> | `kv-ddlogs-xxxxxx` (リソース名をそのまま) | **0 件** |
+> | `dd_log_forward:true` (タグ) | ヒット |
+> | `service:azure` (タグ) | ヒット |
+> | `@resource_name:kv-ddlogs-xxxxxx` (属性) | ヒット |
+>
+> 切り分けを始める前に、**広いクエリで 1 回引いてください**。
+
+```bash
+# Azure 由来のログが 1 件でもあるか
+./scripts/dd-search-logs.sh query 'service:azure' 180
+```
+
+ここで件数が出るなら、経路は生きています。
+あとは絞り込み方の問題なので、ステップ①〜④は不要です。
+
+---
+
 ## 7-2. ステップ①: Datadog 側が生きているか
 
 ```bash
@@ -347,7 +374,7 @@ az extension add --name containerapp
 
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
-| `status` が灰色のまま | status remapper が値を解釈できない | 値を確認。`Success`/`Failure` は標準名ではない |
+| `status` が `info` (青) のまま | status remapper が値を解釈できない | 値を確認。`Success`/`Failure` は標準名ではない |
 | `service` が空 | service remapper が効いていない | 自作パイプラインで設定 |
 | `@operationName:...` で出ない | **属性のパスが違う** | ログを 1 件開いて実際のパスを確認 |
 | 集計の `group by` ができない | **ファセットが無い** | ファセットを作る |
@@ -432,12 +459,13 @@ CLI でも生の JSON が見られます。
 | 症状 | 真っ先に疑うもの | 確認コマンド | 参照 |
 | --- | --- | --- | --- |
 | ログが 1 件も来ない (設定直後) | **時間** | ― | [7-0](#7-0-まず-90-分待つ) |
+| **検索しても 0 件** | **フリーテキスト検索を使っている** | `./scripts/dd-search-logs.sh query 'service:azure' 180` | [7-1-2](#7-1-2-その前に-検索の書き方を疑う) |
 | ログが 1 件も来ない (24h 超) | Datadog 側か Azure 側かの切り分け | `./scripts/dd-send-log.sh simple` | [7-2](#7-2-ステップ①-datadog-側が生きているか) |
 | 診断設定が付かない | **タグフィルタ** | `./scripts/az-forward-preview.sh` | [7-3](#7-3-ステップ②-診断設定は付いているか) |
 | 特定のリソースだけ来ない | そのリソースのタグ | `az resource list --query '[].{name:name, tags:tags}'` | [7-3](#7-3-ステップ②-診断設定は付いているか) |
 | 一度は来たのに止まった | 日次上限 / フォワーダーの失敗 | `./scripts/dd-logs-index.sh show` | [7-6](#7-6-ステップ⑤-除外フィルタで捨てられていないか) |
 | **Live Tail に出るのに検索で出ない** | **除外フィルタ** | `./scripts/dd-logs-index.sh show` | [7-6](#7-6-ステップ⑤-除外フィルタで捨てられていないか) |
-| `status` が灰色 | status remapper | `./scripts/dd-pipeline-show.sh azure` | [7-7](#7-7-ステップ⑥-パイプラインで形が変わっていないか) |
+| `status` が `info` のまま | status remapper | `./scripts/dd-pipeline-show.sh azure` | [7-7](#7-7-ステップ⑥-パイプラインで形が変わっていないか) |
 | 属性で検索しても出ない | 属性のパス | ログを 1 件開く | [7-7](#7-7-ステップ⑥-パイプラインで形が変わっていないか) |
 | 集計の group by ができない | ファセットが無い | Log Explorer の左メニュー | [Lab 3 手順 5](05-lab3-pipeline.md) |
 | モニターが鳴らない | 除外フィルタ / 属性名 | `./scripts/dd-logs-index.sh show` | [Lab 4 手順 3](06-lab4-monitor-cost.md) |

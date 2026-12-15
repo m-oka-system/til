@@ -48,13 +48,18 @@
 
 ## 手順 1. 環境変数を用意する
 
+`scripts/00-env.sh` は [第 1 章 1-5 の (4)](01-prerequisites.md#4-キーを環境変数ファイルに入れる)
+で作成して値を埋めてあります。読み込むだけです。
+
 ```bash
 cd "$(git rev-parse --show-toplevel)/datadog/logs"
-
-cp scripts/00-env.sh.example scripts/00-env.sh
-# → DD_SITE と DD_API_KEY を埋める
 source scripts/00-env.sh
 ```
+
+> [!WARNING]
+> **ここで `cp scripts/00-env.sh.example scripts/00-env.sh` を実行しないでください。**
+> 雛形で上書きされ、埋めたキーがダミーに戻ります。
+> まだ作っていない場合だけ [第 1 章 1-5](01-prerequisites.md) に戻ってください。
 
 確認します。
 
@@ -147,6 +152,12 @@ content-type: application/json
 数秒で出てきます。**メトリクスの「最大 10 分待ち」とは体験が違います。**
 
 > [!NOTE]
+> **まだ「Discover Datadog Log Management」の紹介ページが出る場合**
+>
+> 手順 2 のログが届いていれば、画面を再読み込みすると Explorer に切り替わります。
+> 切り替わらないときは **Get Started** を押してオンボーディングを進めてください
+> (送信方法を選ぶ画面の指示には従わなくて構いません。もう curl で送ってあります)。
+>
 > 出てこない場合は時間範囲を広げてみてください。
 > ローカルの時計がずれていると、送ったログが過去や未来に飛ぶことがあります。
 
@@ -162,13 +173,21 @@ content-type: application/json
   期間     : 2026-12-10T04:00:00Z 〜 now (直近 15 分)
 
 === 結果 (新しい順・最大 25 件) ===
-  2026-12-10T04:05:12.345Z  [-]  lab1-manual  はじめての手送りログ。Azure はまだ登場していない。
+  2026-12-15T04:50:39.718Z  [INFO]  lab1-manual  はじめての手送りログ。Azure はまだ登場していない。
 
   件数: 1
 ```
 
-`[-]` の部分が `status` です。**設定していないので空になっています。**
-次の手順でここを埋めます。
+`[INFO]` の部分が `status` です。
+送信した JSON に `status` は入れていませんが、**Datadog が既定値 `info` を補います**。
+
+> [!NOTE]
+> **「設定しなくても info になる」ことがログ運用の落とし穴です。**
+>
+> エラーを表すログに `status` を付け忘れても、`info` として静かに通ります。
+> 画面上は正常に見えるので、気付くのは「障害が起きたのにアラートが鳴らなかった」ときです。
+>
+> 次の手順で `status` を明示的に振って、見え方の違いを確認します。
 
 ---
 
@@ -178,27 +197,37 @@ content-type: application/json
 ./scripts/dd-send-log.sh attrs
 ```
 
-6 本のログが送られます。Log Explorer で `source:til-lab` を見てください。
+6 本のログが送られます。
+**Logs → Log Explorer** を開き、検索窓に `source:til-lab` と入れてください。
+
+> [!NOTE]
+> **Live Tail ではなく Log Explorer を開いてください。**
+> Live Tail は届いたログを流し見する画面で、
+> 左側のファセットパネル (Host / Service / Status の絞り込み) がありません。
 
 ### 答え合わせ
 
 | 送った内容 | UI でどう変わるか | 確認場所 |
 | --- | --- | --- |
-| `status: "info"` | 灰色の行 | 行の左端の色 |
-| `status: "warn"` | **黄色**の行 | 同上 |
-| `status: "error"` | **赤色**の行。Error Tracking の対象になる | 同上 |
-| `hostname: "pretend-vm-01"` | Host 欄がその値になる | 左メニューの Host |
-| `service: "lab1-another-service"` | Service 一覧に別項目が増える | 左メニューの Service |
+| `status: "info"` | **青**の行 | 行の左端の色帯 |
+| `status: "warn"` | **オレンジ**の行 | 同上 |
+| `status: "error"` | **赤**の行。Error Tracking の対象になる | 同上 |
+| (参考) `status` が `OK` と解釈される値 | **緑**の行 | 手順 5 で確認する |
+| `hostname: "pretend-vm-01"` | `pretend-vm-01` になる | 一覧の **HOST** 列 |
+| `service: "lab1-another-service"` | 他と違う値になる | 一覧の **SERVICE** 列 |
 | `ddtags: "env:study,team:platform"` | `env:study` で絞り込めるようになる | 検索窓に `env:study` |
 
 ### ここで掴んでおきたいこと
 
 ```text
-status  → 見た目 (色) と Error Tracking
-service → Service 一覧、APM との紐付け
-host    → Host 一覧、インフラメトリクスとの紐付け
+status  → 行の色と Error Tracking
+service → Log Explorer の Service ファセット、APM のサービスとの紐付け
+host    → Log Explorer の Host ファセット、インフラのホストとの紐付け
 ddtags  → 絞り込みの軸
 ```
+
+Log Explorer の左側にあるファセットパネルを開くと、
+`Service` や `Host` の欄に送った値が候補として並んでいるのが確認できます。
 
 予約属性は**ただのラベルではなく、Datadog の機能への入口**です。
 `status` を正しく設定しないと「エラーなのに目立たない」になり、
@@ -224,25 +253,39 @@ Lab 3 で Azure のログに対して同じことをやります。
 
 | # | 何を間違えたか | どう壊れるか | 本番で起きる形 |
 | --- | --- | --- | --- |
-| 1 | `status: "ERR"` (非標準の値) | status remapper が解釈できず**灰色のまま** | 独自のログレベル名を使っているアプリ |
-| 2 | `message` を省略 | **本文が空**の行になる | 構造化ログだけ出してメッセージを付け忘れ |
+| 1 | `status: "SEVERE"` | **`OK` 扱い (緑)** になる。深刻なログが「正常」になる | java.util.logging の最高レベルをそのまま送る |
+| 2 | `message` を省略 | **JSON 全体が本文**として表示される | 構造化ログだけ出してメッセージを付け忘れ |
 | 3 | `ddtags: "env=study;team=platform"` | タグとして認識されず**絞り込めない** | 区切り文字の勘違い (正解は `env:study,team:platform`) |
-| 4 | キー名を `msg` にした | 本文にならず**ただの属性**になる | ライブラリの既定キー名が `msg` |
+| 4 | キー名を `msg` にした | **本文として表示されてしまう** | ライブラリの既定キー名が `msg` |
 
 > [!IMPORTANT]
 > **1 番がいちばん厄介です。**
 >
-> `status` に `ERR` や `CRITICAL` のような独自の値を入れると、
-> Datadog は解釈できず灰色のまま表示します。
-> **ログは届いているので「動いている」ように見えます。**
-> エラーが目立たないだけです。
+> `status` の解釈は**値の完全一致ではなく、先頭文字の前方一致** (大文字小文字を区別しない) です。
 >
+> | 先頭が | → status |
+> | --- | --- |
+> | `err` | error |
+> | `w` | warning |
+> | `c` | critical |
+> | `f` または `emerg` | emerg |
+> | `i` | info |
+> | **`o` または `s`、`OK` `Success`** | **OK** |
+> | 上記以外 | info |
+>
+> この規則のせいで、**`SEVERE` は `s` 始まりなので `OK` になります**。
+> java.util.logging でいちばん深刻なレベルが、Datadog では「正常」として扱われます。
+>
+> **ログは届いているので「動いている」ように見えます。**
 > 気付くのは「障害が起きたのにアラートが鳴らなかった」ときです。
 >
-> Datadog が解釈できる値は `emergency` `alert` `critical` `error`
-> `warn` `notice` `info` `debug` とその省略形です。
-> 独自の値を使っている場合は、パイプラインの status remapper で
+> 逆に `ERR` は `err` 始まりなので**正しく error になります**。
+> 「独自の値だから解釈されない」とは限りません。
+> **実際にどう表示されるかを必ず自分の目で確認してください。**
+>
+> 独自のレベル名を使い続ける場合は、パイプラインの status remapper で
 > マッピングを定義します (Lab 3 手順 4)。
+> 完全な対応表は [第 9 章 9-7](99-reference.md) にあります。
 
 ### 確認してみる
 
@@ -250,14 +293,28 @@ Lab 3 で Azure のログに対して同じことをやります。
 ./scripts/dd-search-logs.sh query 'service:lab1-broken'
 ```
 
-Log Explorer で 1 件開いて、属性ツリーを見てください。
-`msg` が `message` とは別の場所にあることが分かります。
+Log Explorer で `service:lab1-broken` を開き、4 本を見比べてください。
+
+| 確認すること | 期待する結果 |
+| --- | --- |
+| 1 本目 (`SEVERE`) | 行の色が**緑 (OK)** になる。赤ではない |
+| 2 本目 (本文なし) | CONTENT 欄に `{"hostname":...}` と JSON がそのまま出る |
+| 3 本目 (`ddtags`) | 検索窓に `env:study` と入れてもヒットしない |
+| 4 本目 (`msg`) | CONTENT 欄に本文が出てしまう |
+
+> [!NOTE]
+> **4 番目は「間違っているのに動いてしまう」例です。**
+>
+> `msg` は Datadog の Log Message Remapper の既定ソースなので、
+> 本文として拾われます。動いてしまうぶん、
+> 「`message` が予約属性だ」と知らないまま進んでしまいます。
+>
+> 別のキー名 (`text` や `body` など) に変えた途端に本文が空になるので、
+> 予約属性の名前は正確に覚えておいてください。
 
 ---
 
 ## 手順 6. Azure 形式の JSON を送ってみる
-
-**ここが Lab 1 の山場です。**
 
 [第 2 章 2-5](02-log-anatomy.md) で見た Key Vault AuditEvent の実物を、
 `ddsource` を**付けずに**送ってみます。
@@ -272,11 +329,14 @@ Log Explorer で 1 件開いて、属性ツリーを見てください。
 
 | 確認すること | 結果 |
 | --- | --- |
-| `status` | **空** (`resultType: "Success"` があるのに解釈されない) |
-| `service` | **空** (`resourceId` があるのに導出されない) |
+| `status` | **`info` のまま** (`resultType: "Success"` を解釈していない) |
+| `service` | **送信時に指定した `lab1-azure-shaped` のまま** (`resourceId` から導出されていない) |
 | `operationName` | `message.records[0].operationName` に**埋まったまま** |
 | `httpStatusCode` | `message.records[0].properties.httpStatusCode` に**埋まったまま** |
 | 本文 | JSON がそのまま表示される |
+
+`status` と `service` に値は入っていますが、**Azure のログの中身を見て決めた値ではありません**。
+`status` は既定値、`service` は送信時に手で付けた文字列です。
 
 ### なぜこうなるのか
 
@@ -386,11 +446,11 @@ Datadog にログを入れること自体は、驚くほど簡単です。
 
 | 予約属性 | 送信時のキー | 設定しないとどうなるか |
 | --- | --- | --- |
-| `status` | `status` | 灰色。エラーが目立たない |
+| `status` | `status` | `info` (青) のまま。エラーが目立たない |
 | `service` | `service` | どのサービスか分からない |
 | `host` | **`hostname`** | インフラメトリクスと紐付かない |
 | `source` | **`ddsource`** | **integration pipeline が当たらない** |
-| `message` | `message` | 本文が空 |
+| `message` | `message` | JSON 全体が本文として表示される |
 
 `ddsource` がもっとも重要です。これが整形の起点になります。
 
@@ -425,7 +485,8 @@ Lab 2 からは実際にお金が動きます。
    Azure のログなら `resultType` → `status`、`resourceId` → `service` の変換や、
    `properties` のネスト展開が自動で行われます。
    `ddsource` が間違っていると整形が一切されません。
-1. 本文が空の行になります。送信は成功 (`202`) するので気付きにくいです。
+1. **JSON 全体が本文として表示されます**。送信は成功 (`202`) するので気付きにくいです。
+   ただし `msg` というキーなら本文として拾われます (Log Message Remapper の既定ソース)。
 1. `env:study,team:platform` です。区切りはカンマ、キーと値はコロンです。
    `=` や `;` を使うとタグとして認識されません。
 1. Azure リソースを 1 つも作っておらず、ローカルの curl から

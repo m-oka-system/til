@@ -24,6 +24,26 @@ require_cmd() {
   done
 }
 
+# 雛形のダミー値のまま実行されるのを止める。
+#
+# 00-env.sh.example の既定値は x が並んだだけのダミーで、
+# 書き換えずに実行すると Datadog から
+# 403 Forbidden / "API key is missing or invalid" が返る。
+# 生の 403 だけでは「キーが違う」のか「サイトが違う」のか
+# 「そもそも埋めていない」のかが分からないので、ここで切り分けておく。
+reject_placeholder() {
+  local name="$1" value="$2"
+  case "${value}" in
+  "") return 0 ;;     # 未設定は require_* 側の責務
+  *[!x]*) return 0 ;; # x 以外の文字があるので実キーとみなす
+  *)
+    die "${name} が雛形のダミー値 (x の並び) のままです。
+  scripts/00-env.sh を開き、docs/01-prerequisites.md の 1-5 で発行した
+  実際のキーに書き換えてください。"
+    ;;
+  esac
+}
+
 # ログの送信 (Intake) だけに必要な検証。
 #
 # Intake は API キーだけで通る。アプリケーションキーは要らない。
@@ -31,6 +51,7 @@ require_cmd() {
 # Lab 1 を Datadog の設定権限なしで始められる理由でもある。
 require_dd_api_key() {
   : "${DD_API_KEY:?DD_API_KEY が未設定です。scripts/00-env.sh を用意して source してください}"
+  reject_placeholder DD_API_KEY "${DD_API_KEY}"
   DD_SITE="${DD_SITE:-datadoghq.com}"
   DD_LOGS_INTAKE="https://http-intake.logs.${DD_SITE}"
 }
@@ -40,6 +61,8 @@ require_dd_api_key() {
 require_dd_env() {
   : "${DD_API_KEY:?DD_API_KEY が未設定です。scripts/00-env.sh を用意して source してください}"
   : "${DD_APP_KEY:?DD_APP_KEY が未設定です。scripts/00-env.sh を用意して source してください}"
+  reject_placeholder DD_API_KEY "${DD_API_KEY}"
+  reject_placeholder DD_APP_KEY "${DD_APP_KEY}"
   DD_SITE="${DD_SITE:-datadoghq.com}"
   DD_API="https://api.${DD_SITE}"
   DD_LOGS_INTAKE="https://http-intake.logs.${DD_SITE}"
@@ -50,24 +73,30 @@ require_dd_env() {
 # 共有サブスクリプションでは、他案件のリソースのログも同じ source で届く。
 # `*` のまま検索すると、それらを巻き込んだ件数を見たりアラートを出してしまう。
 #
-# ⚠ メトリクス教材の lab_scope() は `resource_group:rg-xxx` というタグ検索を返したが、
-#    ログでは同じことができない。
+# ⚠ フリーテキスト検索は使えない。
 #
-#    理由: タグやファセットでの絞り込みは「ファセットが定義されていること」が前提で、
-#    それを作るのは Lab 3 の作業である。Lab 2 の段階ではまだ存在しない。
-#    また Azure の診断ログの resourceId は大文字で入ることがあり、
-#    属性の完全一致は空振りしやすい。
+#    Azure の診断ログは message (本文) が空で届く。中身はすべて属性に入る。
+#    Log Explorer のフリーテキスト検索は本文を対象にするので、
+#    Key Vault 名をそのまま投げても 0 件になる。
 #
-#    そこで Key Vault 名によるフリーテキスト検索にフォールバックしている。
-#    ログ全体に対する部分一致なので、ファセットがなくても必ず引っかかる。
-#    Lab 3 でファセットを作ったら、属性指定の検索に切り替えられる。
+#    代わりに、フォワーダーが Azure のタグをそのまま Datadog のタグに
+#    変換してくれることを使う。terraform/main.tf で付けた
+#    dd_log_forward = "true" が、そのまま dd_log_forward:true になる。
+#    タグ検索はファセットの定義が不要なので、Lab 2 の段階でも使える。
 log_scope() {
-  local kv
-  kv="$(terraform -chdir="${TF_DIR}" output -raw key_vault_name 2>/dev/null)" || kv=""
-  if [[ -n "${kv}" ]]; then
-    printf '%s' "${kv}"
+  local key val
+  key="$(terraform -chdir="${TF_DIR}" output -raw datadog_log_forwarding_tag_filter 2>/dev/null)" || key=""
+  if [[ -n "${key}" ]]; then
+    # datadog_log_forwarding_tag_filter は "key:value" 形式。そのまま検索に使える
+    printf '%s' "${key}"
+    return 0
+  fi
+  # terraform が未適用なら Azure のログ全体にフォールバックする
+  val="$(terraform -chdir="${TF_DIR}" output -raw key_vault_name 2>/dev/null)" || val=""
+  if [[ -n "${val}" ]]; then
+    printf '@resource_name:%s' "${val}"
   else
-    printf '*'
+    printf 'service:azure'
   fi
 }
 

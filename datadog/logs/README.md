@@ -45,7 +45,8 @@ Azure の PaaS サービスのログを Datadog に取り込むまでを、**手
 
 | | メトリクス | ログ |
 | --- | --- | --- |
-| Datadog に渡す Azure 権限 | アプリ登録 + `Monitoring Reader` | **不要** |
+| Datadog に渡す Azure 権限 | `Monitoring Reader` | **不要** |
+| Entra ID のアプリ登録 | 必要 (認証に使う) | **ロール無しで 1 件**。UI 導線を出すためだけ |
 | 有効化の操作 | **不要** | **診断設定が必須** |
 | 課金 | 課金ホスト数 | **取り込み GB + インデックス件数** |
 
@@ -67,7 +68,7 @@ Azure の PaaS サービスのログを Datadog に取り込むまでを、**手
 | 1 | [事前準備](docs/01-prerequisites.md) | アカウント・権限・CLI ツール・API キー・コストの前提 | 20 分 |
 | 2 | [ログの構造を理解する](docs/02-log-anatomy.md) | 予約属性・パイプライン・Azure ログの生の形・量の試算 | 30 分 |
 | 3 | **[Lab 1: HTTP Logs Intake でログを 1 本送る](docs/03-lab1-http-intake.md)** | **Azure 不要・課金ゼロ**でログモデルを固める | 30 分 |
-| 4 | **[Lab 2: Azure の本物のログを流す](docs/04-lab2-forwarding.md)** | ここが本番。転送をデプロイして経路を理解する | 50 分 |
+| 4 | **[Lab 2: Azure の本物のログを流す](docs/04-lab2-forwarding.md)** | 転送をデプロイし、経路と「誰が何を作るか」を理解する | 50 分 |
 | 5 | [Lab 3: パイプラインでログを使える形にする](docs/05-lab3-pipeline.md) | 属性のリマップ・ファセット・標準属性に寄せる | 40 分 |
 | 6 | [Lab 4: ログの監視とコストを制御する](docs/06-lab4-monitor-cost.md) | アラートと、**取り込み量の制御** | 40 分 |
 | 7 | [トラブルシューティング](docs/07-troubleshooting.md) | ログが出ないときの 6 ステップの切り分け | 必要時 |
@@ -97,7 +98,7 @@ Azure の PaaS サービスのログを Datadog に取り込むまでを、**手
 │   ├── variables.tf                   入力変数 (全部コメント付き)
 │   ├── main.tf                        Lab 2: リソースグループ + Key Vault
 │   ├── outputs.tf                     Datadog 設定に使う値の出力
-│   ├── lab2-manual-diag.tf.disabled   Lab 2 手順 8: 手書きの診断設定 (比較専用)
+│   ├── lab2-manual-diag.tf.disabled   Lab 2 手順 9: 手書きの診断設定 (比較専用)
 │   ├── lab3-webapp.tf.disabled        Lab 3 手順 6: App Service Plan F1 + Web App
 │   ├── lab4-archive.tf.disabled       Lab 4 手順 8: アーカイブ用 Storage (読み物)
 │   └── terraform.tfvars.example       コピーして使う設定ファイルの雛形
@@ -134,7 +135,7 @@ Azure の PaaS サービスのログを Datadog に取り込むまでを、**手
 ```bash
 cd "$(git rev-parse --show-toplevel)/datadog/logs"
 
-cp scripts/00-env.sh.example scripts/00-env.sh
+cp -n scripts/00-env.sh.example scripts/00-env.sh   # -n: 既存を上書きしない
 # → DD_SITE と DD_API_KEY を埋める
 source scripts/00-env.sh
 
@@ -150,7 +151,7 @@ Datadog の Log Explorer で `source:til-lab` を検索すれば**数秒で出�
 ```bash
 # 1. Azure 側を作る (Key Vault とタグだけ。診断設定は書かない)
 cd terraform
-cp terraform.tfvars.example terraform.tfvars   # → subscription_id を埋める
+cp -n terraform.tfvars.example terraform.tfvars   # → subscription_id を埋める
 terraform init
 terraform apply
 

@@ -369,14 +369,21 @@ Datadog UI → **Logs** → **Configuration** → **Archives** から削除。
 
 ## 8-7. 残しておいて良いもの
 
-| 残すもの | 理由 |
-| --- | --- |
-| Datadog の API キー / アプリケーションキー | 課金されない。再開するときに使える |
-| `main` インデックスそのもの | 削除できない。設定を既定に戻せば十分 |
-| 既製の integration pipeline | 読み取り専用。削除できない |
-| `scripts/00-env.sh` | `.gitignore` 済み。ローカルに残しても安全 |
-| `terraform/terraform.tfvars` | 同上 |
-| `az` の `containerapp` 拡張 | 課金されない |
+| もの | 課金 | 残してよいか |
+| --- | --- | --- |
+| Datadog の API キー / アプリケーションキー | なし | 残して OK。使い回せる。ただし不要なら消すほうが安全 |
+| Datadog アカウント | トライアル期間内はなし | 残して OK |
+| `main` インデックスそのもの | なし | 削除できない。設定を既定に戻せば十分 |
+| 既製の integration pipeline | なし | 読み取り専用。削除できない |
+| `terraform/.terraform.lock.hcl` | — | Git にコミットすべきファイル。残す |
+| `terraform/terraform.tfvars` | — | ローカルのみ。Git 管理外。残して OK |
+| `scripts/00-env.sh` | — | **API キーが入っているので、不要なら消す** |
+| `az` の `containerapp` 拡張 | なし | 残して OK |
+
+> [!NOTE]
+> **キーを消した場合、次に再開するときは新しく発行し直します。**
+> 手順は [第 1 章 1-5](01-prerequisites.md) にあります。
+> この教材はキーを新しく作る前提で書いてあるので、そのまま最初から進められます。
 
 ---
 

@@ -17,6 +17,7 @@
 #   source scripts/00-env.sh
 #   ./scripts/dd-search-logs.sh                       # recent と同じ
 #   ./scripts/dd-search-logs.sh recent                # この Lab のログを直近 15 分
+#   ./scripts/dd-search-logs.sh detail                # 最新 1 件の全属性を見る
 #   ./scripts/dd-search-logs.sh recent 60             # 直近 60 分
 #   ./scripts/dd-search-logs.sh query 'source:til-lab'
 #   ./scripts/dd-search-logs.sh query '@resultType:Failure' 60
@@ -35,17 +36,35 @@ MODE="${1:-recent}"
 # ログは属性が多すぎて生の JSON は読めないので、
 # 「いつ / どの status / どの service / 本文の先頭」だけを出す。
 print_results() {
+  # Azure の診断ログは message (本文) が空で届き、中身は属性に入る。
+  # 本文が空のときは、属性から読める形を組み立てる。
+  #   <操作名> (<結果>)  on <リソース名>  from <呼び出し元 IP>
+  # callerIpAddress を出すのは、PII マスキング (Lab 2 手順 8) の
+  # 確認をこの一覧だけでできるようにするため。
   jq -r '
     if (.data | length) == 0 then
       "  (該当なし)"
     else
       .data[]
       | .attributes as $a
+      | ($a.attributes // {}) as $x
+      | (
+          if (($a.message // "") | tostring | length) > 0 then
+            ($a.message | tostring | gsub("\n"; " "))
+          elif ($x.operationName // null) != null then
+            ($x.operationName | tostring)
+            + (if $x.resultType then " (" + ($x.resultType | tostring) + ")" else "" end)
+            + (if $x.resource_name then "  on " + ($x.resource_name | tostring) else "" end)
+            + (if $x.callerIpAddress then "  from " + ($x.callerIpAddress | tostring) else "" end)
+          else
+            "(本文なし)"
+          end
+        ) as $body
       | "  "
         + ($a.timestamp // "-")
         + "  [" + (($a.status // "-") | ascii_upcase) + "]"
         + "  " + ($a.service // "-")
-        + "  " + (($a.message // "") | tostring | gsub("\n"; " ") | .[0:90])
+        + "  " + ($body | .[0:120])
     end
   '
 }
@@ -79,6 +98,49 @@ do_search() {
 }
 
 case "${MODE}" in
+detail)
+  # ログ 1 件の全属性を出す。
+  #
+  # Azure のログは message が空で、中身がすべて属性に入る。
+  # 一覧表示では見えない値 (callerIpAddress / properties の中身など) を
+  # 確認したいときに使う。Lab 3 で属性のパスを調べるのにも使う。
+  QUERY="${2:-$(log_scope)}"
+  MIN="${3:-15}"
+  FROM="$(iso8601_ago "${MIN}")"
+
+  # stdout は純粋な JSON だけにして、jq にそのまま渡せるようにする。
+  # 説明は stderr へ。さらに、パイプしているとき ([ -t 1 ] が偽) は
+  # 説明そのものを出さない。答えが埋もれて読みにくくなるため。
+  if [ -t 1 ]; then
+    echo "=== 最新 1 件の中身 (クエリ: ${QUERY} / 直近 ${MIN} 分) ===" >&2
+  fi
+
+  dd_api POST /api/v2/logs/events/search \
+    "$(jq -n --arg q "${QUERY}" --arg f "${FROM}" '{
+        filter: { query: $q, from: $f, to: "now" },
+        sort: "-timestamp",
+        page: { limit: 1 }
+      }')" \
+    | jq 'if (.data | length) == 0 then "(該当なし)" else
+            .data[0].attributes
+            | { timestamp, status, service, host, message,
+                tags: (.tags // []),
+                attributes: (.attributes // {}) }
+          end'
+
+  # 使い方の案内も、パイプしていないときだけ出す
+  if [ -t 1 ]; then
+    cat >&2 <<'EOT'
+
+ℹ 属性を絞って見る
+
+  ./scripts/dd-search-logs.sh detail | jq '.attributes.callerIpAddress'
+  ./scripts/dd-search-logs.sh detail | jq '.attributes | keys'
+
+EOT
+  fi
+  exit 0
+  ;;
 recent)
   MIN="${2:-15}"
   SCOPE="$(log_scope)"
@@ -183,7 +245,7 @@ wait)
   ;;
 
 *)
-  die "使い方: $0 {recent [分]|query <クエリ> [分]|count <クエリ> [分] [ファセット]|wait [クエリ] [回数]}"
+  die "使い方: $0 {recent [分]|detail [クエリ] [分]|query <クエリ> [分]|count <クエリ> [分] [ファセット]|wait [クエリ] [回数]}"
   ;;
 esac
 

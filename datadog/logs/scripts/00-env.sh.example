@@ -26,6 +26,11 @@ export DD_SITE="datadoghq.com"
 
 # ---- API キー ----
 # Organization Settings → API Keys で発行
+# 手順は docs/01-prerequisites.md の 1-5 (1)
+#
+# ⚠ 下の値は x が並んだだけのダミーである。必ず実際のキーに書き換えること。
+#    書き換えずに実行すると 403 Forbidden になる
+#    (この教材のスクリプトは専用のメッセージで止まる)。
 #
 # ⚠ ログでは API キーの意味が重い。
 #    API キーは「このorgにログを書き込む権限」そのものである。
@@ -38,12 +43,17 @@ export DD_API_KEY="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
 # ---- アプリケーションキー ----
 # Organization Settings → Application Keys で発行
+# 手順と必要なスコープ 10 個は docs/01-prerequisites.md の 1-5 (2)
 #
 # ログの「送信」には不要で、「設定の読み書き」に必要になる。
 #   ログ検索 (dd-search-logs.sh)        : logs_read_data
 #   パイプライン (dd-pipeline-show.sh)  : logs_read_config
 #   インデックス (dd-logs-index.sh)     : logs_modify_indexes
-#   モニター (dd-create-log-monitor.sh) : monitors_write
+#                                         logs_write_exclusion_filters
+#   Logs to Metrics (dd-logs-metric.sh) : logs_generate_metrics
+#   モニター (dd-create-log-monitor.sh) : monitors_write / monitors_read
+#
+# Lab 1 だけなら空のままでよい。
 export DD_APP_KEY="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
 # ---- ログの既定インデックス ----

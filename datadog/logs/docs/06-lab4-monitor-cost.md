@@ -277,8 +277,6 @@ sum:til.logs.keyvault.audit_count{*} by {result_type}
 
 ## 手順 5. ⚠ ログ最大の事故要因: 取り込み量
 
-**ここからが Lab 4 の中心です。**
-
 ### 事故の形
 
 ```text
@@ -343,7 +341,7 @@ sum:til.logs.keyvault.audit_count{*} by {result_type}
 
 Automated Log Forwarding では、**どのカテゴリを収集するかは Datadog が決めます**。
 カテゴリを自分で選びたい場合は、診断設定を手で書くことになります
-(Lab 2 手順 8 の `lab2-manual-diag.tf` の世界)。
+(Lab 2 手順 9 の `lab2-manual-diag.tf` の世界)。
 
 ここでも「自動化に任せると細かい制御を手放す」というトレードオフが出ます。
 
@@ -363,9 +361,14 @@ Automated Log Forwarding では、**どのカテゴリを収集するかは Data
 > **第 8 章で元に戻すために、必ず先に保存してください。**
 
 ```bash
+./scripts/dd-logs-index.sh list     # インデックス名を確認する
 ./scripts/dd-logs-index.sh show
 ./scripts/dd-logs-index.sh backup > /tmp/dd-index-backup.json
 ```
+
+> [!NOTE]
+> `list` の出力が `main` 以外だった場合は、`scripts/00-env.sh` の
+> `DD_LOGS_INDEX` をその名前に変えてから `show` を実行してください。
 
 ```text
 === インデックス 'main' の現在の設定 ===
@@ -486,8 +489,6 @@ Lab 3 手順 5 で作った集計を使います。
 
 ## 手順 7. 除外しても残るもの / 消えるもの
 
-**この表が Lab 4 でいちばん重要です。**
-
 | | 除外フィルタに一致したログ |
 | --- | --- |
 | **取り込み (Ingest) 課金** | ⚠ **発生する** |
@@ -590,7 +591,7 @@ terraform -chdir=../../metrics/terraform output -raw datadog_service_principal_o
 | 名前 | 向き | 役割 | 作る人 |
 | --- | --- | --- | --- |
 | `ddlogstorage*****` | Azure → Storage | フォワーダーの一次置き場 | Datadog |
-| `stddlogsmanual*****` | Azure → Storage | 手書き診断設定の転送先 (Lab 2 手順 8) | 自分 |
+| `stddlogsmanual*****` | Azure → Storage | 手書き診断設定の転送先 (Lab 2 手順 9) | 自分 |
 | `stddlogsarc*****` | **Datadog → Storage** | アーカイブ先 | 自分 |
 
 ### 制約 (公式)

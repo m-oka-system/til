@@ -157,14 +157,18 @@ cat <<EOT
 
   この一覧が意図したものだけなら、Datadog UI で転送をセットアップします。
 
-    1. Datadog UI → Integrations → Microsoft Azure
-    2. [Configure Log Forwarding]
-    3. サブスクリプションを選ぶ
-    4. ⚠ タグフィルタに次を入力する (空欄のまま進まない)
+    1. Datadog UI → Integrations → Microsoft Azure → Configuration タブ
+    2. [Configure Log Forwarding]  (アプリ登録が 0 件だと表示されません)
+    3. Setup script をコピーし、Azure Cloud Shell (bash) で実行する
+       ⚠ 実行したまま終了させず、ブラウザのタブに戻る
+    4. Select Subscriptions で対象のトグルを ON にする
+    5. 下に現れる Log Filtering の "Filter logs by tags" に次を入力する
 
          ${FILTER}
 
-    5. 表示されたコマンドを Azure Cloud Shell に貼る
+  ⚠ "Filter logs by tags" は画面上「optional」と表示されますが、
+     空欄にすると選んだサブスクリプションの対応リソースすべてが対象になります。
+     上の一致件数と見比べて、必ず入力してください。
 
   詳細は docs/04-lab2-forwarding.md の手順 3 を参照してください。
 

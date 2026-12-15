@@ -144,7 +144,13 @@ Azure のログで繰り返し必要になるのが attribute remapper です。
 
 ### 何が問題なのか
 
-Lab 2 で届いたログを 1 件開いてください。
+Lab 2 で届いたログの属性を見てください。
+
+```bash
+./scripts/dd-search-logs.sh detail | jq '.attributes | keys'
+```
+
+GUI なら Log Explorer でログを 1 件開いて属性ツリーを展開します。
 `properties` の中がこうなっているはずです。
 
 ```text
@@ -294,23 +300,22 @@ Datadog UI → 自作パイプライン → **+ Add Processor** → **Status Rem
 | --- | --- |
 | Set status from | `resultType` |
 
-Datadog が解釈できる値は次のとおりです。
-
-| Datadog の status | 解釈される値の例 |
-| --- | --- |
-| `error` | `error` `Error` `ERROR` `critical` `fatal` `emerg` |
-| `warn` | `warn` `warning` `WARN` |
-| `info` | `info` `information` `notice` |
-| `debug` | `debug` `trace` |
+status の解釈は**値の完全一致ではなく、先頭文字の前方一致**です
+(大文字小文字を区別しない)。完全な表は [第 9 章 9-7](99-reference.md) にあります。
 
 > [!WARNING]
-> **`Success` / `Failure` は上の一覧にありません。**
+> **`Success` / `Failure` もこの規則で変換されます。意図とずれます。**
 >
-> Azure の `resultType` は `Success` / `Failure` という値を取ります。
-> これは Datadog の標準的な status 名ではないので、
-> 素朴な status remapper では解釈されない可能性があります。
+> | `resultType` | 先頭 | 実際の status |
+> | --- | --- | --- |
+> | `Success` | ― | **OK** (`Success` は明示的に OK へ) |
+> | `Failure` | `f` | **emerg** (error より上の最高深刻度) |
 >
-> その場合は **category processor** で先に変換します。
+> `Failure` が `error` ではなく **`emerg`** になります。
+> 「解釈されない」のではなく「意図より重く解釈される」のが問題です。
+>
+> emerg のままでよければ何もしなくて構いません。
+> `error` に揃えたい場合は **category processor** で先に変換します。
 >
 > | 条件 | 出力する属性 |
 > | --- | --- |
@@ -321,7 +326,7 @@ Datadog が解釈できる値は次のとおりです。
 >
 > 手順 1 で既製のパイプラインを読んだとき、
 > status-remapper の入力に `resultType` が入っていたかを確認してください。
-> 入っていれば Datadog 側が対応しているので、この作業は不要です。
+> 入っていれば Datadog 側が先に処理しているので、見え方が変わります。
 
 ### service を確認する
 

@@ -51,7 +51,7 @@ Datadog は特定の名前の属性を**特別扱い**します。これが予�
 
 | 予約属性 | 送信時のキー名 | UI のどこに効くか |
 | --- | --- | --- |
-| `status` | `status` | **ログの色**。error なら赤、warn なら黄、info なら灰 |
+| `status` | `status` | **ログの色**。error なら赤、warn ならオレンジ、info なら青、OK なら緑 |
 | `service` | `service` | **Service 一覧**。APM のトレースとの紐付け |
 | `host` | **`hostname`** | **Host 一覧**。インフラ側のメトリクスとの紐付け |
 | `source` | **`ddsource`** | **どの integration pipeline を当てるか** |
@@ -242,7 +242,7 @@ Key Vault の AuditEvent の実物はこうなっています。
 | 3 | **`properties` の中がサービス固有** | これが `Part B`。Key Vault と Web App で中身が完全に違う |
 | 4 | **Datadog の予約属性名が 1 つもない** | `status` も `service` も `message` もない |
 
-4 番目が核心です。**このままでは Datadog でまともに使えません。**
+**このままでは Datadog でまともに使えません。**
 
 ---
 
@@ -313,8 +313,6 @@ Azure が出す名前と、Datadog が期待する名前を突き合わせます
 | Web App 1,000 req/s | 1 KB x 1,000 x 86,400 | 約 **86 GB** | 約 **2.6 TB** |
 
 > [!WARNING]
-> **この表の下 2 行が「ログの事故」の正体です。**
->
 > 診断設定を 1 つチェックするだけの操作で、月 258 GB の取り込みが始まります。
 > 画面上は何も違いが見えません。気付くのは請求書を見たときです。
 >
@@ -356,7 +354,7 @@ Azure が出す名前と、Datadog が期待する名前を突き合わせます
 <details>
 <summary>答え</summary>
 
-1. 灰色の `info` 相当として表示されます。エラーなのに目立たず、
+1. 既定値の `info` (青) として表示されます。エラーなのに目立たず、
    Error Tracking の対象にもなりません。
 1. `hostname` です。`host` というキーで送っても予約属性にはならず、
    ただの普通の属性になります。`source` も同様で `ddsource` が正解です。

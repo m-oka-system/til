@@ -190,23 +190,47 @@ Storage Account や Event Hub に出力すると、
 | `trace_id` | `trace_id` | APM のトレースへのジャンプ |
 | (タグ) | **`ddtags`** | `key:value` のカンマ区切り |
 
-### status が解釈できる値
+### status の解釈ルール
 
-| Datadog の status | 解釈される値 |
+**値の完全一致ではなく、先頭文字の前方一致で決まります (大文字小文字を区別しない)。**
+
+| 先頭が | → status |
 | --- | --- |
-| `emergency` | `emerg` `emergency` |
-| `alert` | `alert` |
-| `critical` | `critical` `crit` `fatal` |
-| `error` | `error` `err` `e` |
-| `warn` | `warn` `warning` `w` |
-| `notice` | `notice` |
-| `info` | `info` `information` `informational` `i` |
-| `debug` | `debug` `trace` `d` |
+| `emerg` または `f` | emerg (0) |
+| `a` | alert (1) |
+| `c` | critical (2) |
+| `err` | error (3) |
+| `w` | warning (4) |
+| `n` | notice (5) |
+| `i` | info (6) |
+| `d` `t` `v` `trace` `verbose` | debug (7) |
+| `o` `s`、または `OK` `Success` | **OK** (緑で表示される) |
+| **上記以外** | **info (6)** |
 
-> [!NOTE]
-> Azure の `resultType` が取る `Success` / `Failure` は
-> **この一覧にありません**。category processor で変換してから
-> status remapper に渡す必要があるかもしれません
+0〜7 の整数は Syslog の重大度に対応します。
+
+> [!WARNING]
+> **前方一致なので、独自のログレベル名が意図せず変換されます。**
+>
+> | 値 | 実際の status | 問題 |
+> | --- | --- | --- |
+> | `ERR` | error | 正しく変換される |
+> | `FATAL` | emerg | `f` 始まりなので最高深刻度。意図と近い |
+> | **`SEVERE`** | **OK** (緑) | **`s` 始まり。java.util.logging の最高レベルが「正常」になる** |
+> | `PANIC` | info | 該当ルールなし。info に落ちる |
+>
+> 「一覧にない値は info になる」と単純には言えません。
+> 独自のレベル名を使っている場合は、必ず実際の表示を確認してください。
+>
+> Azure の `resultType` が取る値もこの規則に従います。
+>
+> | 値 | 実際の status |
+> | --- | --- |
+> | `Success` | **OK** (`Success` は明示的に OK へ) |
+> | `Failure` | **emerg** (`f` 始まり。error より上の最高深刻度) |
+>
+> `Failure` が `error` ではなく `emerg` になる点に注意してください。
+> 意図した重大度にしたい場合は status remapper で調整します
 > ([Lab 3 手順 4](05-lab3-pipeline.md))。
 >
 > HTTP ステータスコードは解釈できます (2xx/3xx → info、4xx → warn、5xx → error)。
@@ -333,7 +357,8 @@ datadog:monitored,env:production,!plan_tier:basic,instance-type:c1.*
 | --- | --- |
 | **診断設定** | リソースログを外部に出すスイッチ。既定は無効 |
 | **カテゴリグループ** | `allLogs` / `audit` などカテゴリの束 |
-| **コントロールプレーン** | リソースを discover して診断設定を付ける側 (Container Apps job) |
+| **コントロールプレーン** | **ログを運ばない管理層**。対象を探し、診断設定を付け、フォワーダーを配備・スケールする。Container Apps job 4 つ (`resources-task` / `diag-settings-task` / `deployer-task` / `scaling-task`)。Azure RBAC を持つのはここだけ |
+| **データプレーン** | **ログを運ぶ層**。`dd-log-forwarder` ジョブ 1 つ。Azure の権限を持たず、接続文字列と API キーで動く |
 | **フォワーダー** | Storage を読んで Datadog に送る側 (Container Apps job) |
 | **Intake** | Datadog がログを受け取る入口 |
 | **Ingest** | 取り込み。GB 単位で課金される |
