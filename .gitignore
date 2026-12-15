@@ -58,3 +58,8 @@ claudedocs/
 
 # Linter
 .autocorrectrc
+
+# visual-explainer の検査用画像（render のたびに再生成される）
+*.sheet.png
+*.sheet-*.png
+*.crops/
